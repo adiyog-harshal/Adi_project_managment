@@ -1,10 +1,24 @@
 
 from rest_framework import serializers
 from .models import Client
+from projects.models import Project
 import re
 
 
 class ClientSerializer(serializers.ModelSerializer):
+    projects = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Project.objects.all(),
+        required=False
+    )
+
+    project_names = serializers.StringRelatedField(
+        source="projects",
+        many=True,
+        read_only=True
+    )
+
+    has_account = serializers.SerializerMethodField()
 
     class Meta:
         model = Client
@@ -12,13 +26,26 @@ class ClientSerializer(serializers.ModelSerializer):
             "id",
             "client_name",
             "project_name",
+            "projects",
+            "project_names",
             "email",
             "phone_number",
             "address",
+            "user",
+            "has_account",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "user",
+            "has_account",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_has_account(self, obj):
+        return obj.user_id is not None
 
     def validate_client_name(self, value):
         value = value.strip()

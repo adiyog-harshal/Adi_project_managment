@@ -9,6 +9,7 @@ from rest_framework.generics import RetrieveUpdateDestroyAPIView
 from .serializers import UserSerializer
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from clients.permissions import IsNotClientUser, is_client_user
 
 User = get_user_model()
 
@@ -146,4 +147,4 @@ class UserListCreateView(APIView):
 class UserDetailView(RetrieveUpdateDestroyAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]

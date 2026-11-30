@@ -5,6 +5,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from history.services import log_activity
+from clients.models import Client
+from clients.permissions import is_client_user
+from .serializers import ClientProjectSerializer
 
 from .models import (
     Project,
@@ -49,10 +52,21 @@ class ProjectListCreateView(generics.ListCreateAPIView):
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticated]
 
+    def get_serializer_class(self):
+        if is_client_user(self.request.user):
+            return ClientProjectSerializer
+
+        return ProjectSerializer
+
     def get_queryset(self):
         user = self.request.user
 
-        # Superusers can see all projects
+        # Client users see only their assigned projects.
+        if is_client_user(user):
+            client = Client.objects.get(user=user)
+            return client.projects.all()
+
+        # Preserve existing Admin and employee access.
         if user.is_superuser:
             queryset = Project.objects.all()
         else:
@@ -60,7 +74,7 @@ class ProjectListCreateView(generics.ListCreateAPIView):
                 models.Q(project_members__user=user) |
                 models.Q(project_manager=user)
             ).distinct()
-        # Preserve testing branch task-count annotations
+
         return queryset.annotate(
             total_tasks=Count('tasks', distinct=True),
             completed_tasks=Count(
@@ -70,8 +84,12 @@ class ProjectListCreateView(generics.ListCreateAPIView):
             )
         )
 
-    # record project creation in Activity History
     def perform_create(self, serializer):
+        if is_client_user(self.request.user):
+            raise PermissionDenied(
+                "Client accounts cannot create projects."
+            )
+
         project = serializer.save()
 
         log_activity(
@@ -91,6 +109,10 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         user = self.request.user
 
+        if is_client_user(user):
+            client = Client.objects.get(user=user)
+            return client.projects.all()
+
         if user.is_superuser:
             return Project.objects.all()
 
@@ -99,6 +121,11 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
             models.Q(project_manager=user)
         ).distinct()
 
+    def get_serializer_class(self):
+        if is_client_user(self.request.user):
+            return ClientProjectSerializer
+
+        return ProjectSerializer
     def perform_update(self, serializer):
         project = self.get_object()
         user = self.request.user
@@ -149,7 +176,10 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
                 },
             )
 
-
+        if is_client_user(self.request.user):
+            raise PermissionDenied(
+                "Client accounts cannot modify projects."
+            )
     def perform_destroy(self, instance):
         user = self.request.user
 
@@ -179,30 +209,48 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
         )
 
         instance.delete()
+
 class ProjectCommentListCreateView(generics.ListCreateAPIView):
 
     serializer_class = ProjectCommentSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-
         project_id = self.kwargs["project_id"]
 
-        return ProjectComment.objects.filter(
+        queryset = ProjectComment.objects.filter(
             project_id=project_id
         ).select_related(
             "user",
             "project"
-        ).order_by("created_at")
+        )
+
+        if is_client_user(self.request.user):
+            queryset = queryset.filter(
+                project__clients__user=self.request.user
+            )
+
+        return queryset.order_by("created_at")
 
     def perform_create(self, serializer):
-
         project_id = self.kwargs["project_id"]
+
+        if is_client_user(self.request.user):
+            assigned = Client.objects.filter(
+                user=self.request.user,
+                projects__id=project_id
+            ).exists()
+
+            if not assigned:
+                raise PermissionDenied(
+                    "You can only comment on your assigned projects."
+                )
 
         serializer.save(
             project_id=project_id,
             user=self.request.user
         )
+
 
 
 class ProjectCommentDetailView(

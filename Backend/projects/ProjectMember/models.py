@@ -24,7 +24,7 @@ class ProjectMember(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["project", "user"],
+                fields=["user", "project"],
                 name="unique_user_per_project"
             )
         ]

@@ -8,6 +8,7 @@ from tasks.models import Task
 from django.utils import timezone
 from tasks.models import TaskSprintHistory
 from history.services import log_activity
+from clients.permissions import IsNotClientUser
 
 def get_sprint_values(sprint):
     return {
@@ -53,7 +54,7 @@ def has_overlapping_sprint(
     return sprints.exists()
 
 class SprintListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def get(self, request):
         sprints = Sprint.objects.select_related(
@@ -129,7 +130,7 @@ class SprintListCreateView(APIView):
         )
 
 class SprintDetailView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def get_object(self, pk):
         try:
@@ -359,7 +360,7 @@ class SprintDetailView(APIView):
 
 
 class SprintStartView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def post(self, request, pk):
         try:
@@ -514,7 +515,7 @@ class SprintStartView(APIView):
 
 
 class SprintTaskAssignView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def post(self, request, pk):
         try:
