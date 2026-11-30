@@ -31,6 +31,13 @@ class ProfileView(APIView):
                 if profile and profile.designation
                 else ""
             ),
+            "role_name": (
+                profile.role.role_name
+                if profile and profile.role
+                else ""
+            ),
+            "is_superuser": user.is_superuser,
+            "is_client": is_client_user(user),
         })
 
     def patch(self, request):
@@ -116,7 +123,7 @@ class PasswordChangeView(APIView):
 
 
 class UserListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def get(self, request):
         users = User.objects.all()
