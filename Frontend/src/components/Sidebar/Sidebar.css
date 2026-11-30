@@ -319,3 +319,31 @@
 .sidebar-profile-dropdown .sidebar-logout-button {
     color: #dc2626;
 }
+/* Username and role displayed beside avatar */
+.sidebar-profile-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1;
+    gap: 3px;
+}
+
+.sidebar-profile-info .sidebar-profile-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.sidebar-profile-role {
+    font-size: 11px;
+    font-weight: 500;
+    color: #b9b2e8;
+    line-height: 1.2;
+}

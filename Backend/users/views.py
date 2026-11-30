@@ -1,4 +1,4 @@
-
+﻿
 from django.contrib.auth import get_user_model
 
 from rest_framework.views import APIView
@@ -43,6 +43,12 @@ class ProfileView(APIView):
                 if profile and profile.designation
                 else ""
             ),
+            "role_name": (
+                profile.role.role_name
+                if profile and profile.role
+                else ""
+            ),
+            "is_superuser": user.is_superuser,
         })
 
     def patch(self, request):
@@ -257,3 +263,4 @@ class ResetUserPasswordView(APIView):
                 "password": new_password
             }
         }, status=status.HTTP_200_OK)
+
