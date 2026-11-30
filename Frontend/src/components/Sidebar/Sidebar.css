@@ -22,7 +22,7 @@
 
     z-index: 1000;
 
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 
@@ -215,9 +215,8 @@
 .sidebar-nav {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
 }
-
 /* BOTTOM PROFILE */
 .sidebar-profile-section {
     position: relative;
@@ -320,6 +319,7 @@
     color: #dc2626;
 }
 /* Username and role displayed beside avatar */
+
 .sidebar-profile-info {
     display: flex;
     flex-direction: column;
@@ -346,4 +346,5 @@
     font-weight: 500;
     color: #b9b2e8;
     line-height: 1.2;
+    text-transform: capitalize;
 }

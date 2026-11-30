@@ -21,10 +21,11 @@ from reportlab.lib.units import mm
 from projects.models import Project
 from tasks.models import Task
 from sprints.models import Sprint
+from clients.permissions import IsNotClientUser
 
 
 class ReportView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def accessible_projects(self):
         user = self.request.user
@@ -425,7 +426,7 @@ from sprints.models import Sprint
 
 
 class ReportOptionsView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def get(self, request):
         projects = Project.objects.all()

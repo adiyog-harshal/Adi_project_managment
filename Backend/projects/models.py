@@ -30,7 +30,7 @@ class Project(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='projects'
+        related_name='primary_projects'
     )
     description = models.TextField(blank=True)
     start_date = models.DateField()

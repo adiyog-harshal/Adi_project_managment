@@ -1,7 +1,7 @@
 from django.db import models
 from django.core.validators import RegexValidator
-
 from django.conf import settings
+
 
 phone_validator = RegexValidator(
     regex=r'^[0-9]{10}$',
@@ -18,6 +18,12 @@ class Client(models.Model):
         default=""
     )
 
+    projects = models.ManyToManyField(
+        "projects.Project",
+        blank=True,
+        related_name="clients"
+    )
+
     email = models.EmailField(
         max_length=254,
         blank=True,
@@ -30,18 +36,19 @@ class Client(models.Model):
         blank=True,
         default=""
     )
+
     address = models.TextField(
         blank=True,
         default=""
     )
 
     user = models.OneToOneField(
-            settings.AUTH_USER_MODEL,
-            on_delete=models.SET_NULL,
-            null=True,
-            blank=True,
-            related_name="client_account"
-        )
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="client_account"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

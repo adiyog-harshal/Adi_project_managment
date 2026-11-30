@@ -1,28 +1,20 @@
-﻿
-from django.contrib.auth import get_user_model
-
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.generics import RetrieveUpdateDestroyAPIView
-from rest_framework import serializers
-
-from .serializers import UserSerializer
+﻿from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-
-from django.contrib.auth import get_user_model, password_validation
-from django.contrib.auth.hashers import check_password
-from django.core.exceptions import ValidationError
-
-from rest_framework.permissions import IsAdminUser
-from rest_framework import status
-
 from django.shortcuts import get_object_or_404
 from django.utils.crypto import get_random_string
-import os
-User = get_user_model()
 
+from rest_framework import serializers, status
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from rest_framework.generics import RetrieveUpdateDestroyAPIView
+
+from .serializers import UserSerializer
+from clients.permissions import IsNotClientUser, is_client_user
+
+
+User = get_user_model()
 
 
 class ProfileView(APIView):
@@ -49,6 +41,7 @@ class ProfileView(APIView):
                 else ""
             ),
             "is_superuser": user.is_superuser,
+            "is_client": is_client_user(user),
         })
 
     def patch(self, request):
@@ -65,7 +58,6 @@ class ProfileView(APIView):
                     errors[field] = ["Must be a string."]
                 elif field == "email" and value.strip():
                     from django.core.validators import validate_email
-                    from django.core.exceptions import ValidationError
 
                     try:
                         validate_email(value.strip())
@@ -82,6 +74,7 @@ class ProfileView(APIView):
         user.save()
 
         return self.get(request)
+
 
 class PasswordChangeView(APIView):
     permission_classes = [IsAuthenticated]
@@ -134,7 +127,7 @@ class PasswordChangeView(APIView):
 
 
 class UserListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
 
     def get(self, request):
         users = User.objects.filter(
@@ -145,7 +138,7 @@ class UserListCreateView(APIView):
         ).order_by("id")
 
         serializer = UserSerializer(users, many=True)
-        
+
         return Response(serializer.data)
 
     def post(self, request):
@@ -155,24 +148,25 @@ class UserListCreateView(APIView):
             user = serializer.save()
 
             return Response({
-            "message": "User created successfully.",
-            "user": UserSerializer(user).data,
-            "credentials": {
-                "username": user.username,
-                "password": serializer.generated_password,
-            }
-        }, status=201)
+                "message": "User created successfully.",
+                "user": UserSerializer(user).data,
+                "credentials": {
+                    "username": user.username,
+                    "password": serializer.generated_password,
+                }
+            }, status=201)
 
         return Response(serializer.errors, status=400)
 
 
 class UserDetailView(RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
     serializer_class = UserSerializer
+
     queryset = User.objects.filter(
         client_account__isnull=True
     )
-    
+
     def perform_destroy(self, instance):
         if instance.is_superuser:
             raise serializers.ValidationError(
@@ -181,70 +175,60 @@ class UserDetailView(RetrieveUpdateDestroyAPIView):
 
         instance.delete()
 
+
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-
         current_password = request.data.get("current_password")
         new_password = request.data.get("new_password")
         confirm_password = request.data.get("confirm_password")
 
-        # check required fileds
         if not current_password or not new_password or not confirm_password:
             return Response(
                 {"error": "All password fields are required."},
                 status=400
             )
 
-        # verifycurrent password
-        if not check_password(current_password, request.user.password):
+        if not request.user.check_password(current_password):
             return Response(
                 {"error": "Current password is incorrect."},
                 status=400
             )
 
-        # check new password confirmation
         if new_password != confirm_password:
             return Response(
                 {"error": "New password and confirm password do not match."},
                 status=400
             )
 
-        # prevent using the same password
         if current_password == new_password:
             return Response(
                 {"error": "New password must be different from current password."},
                 status=400
             )
 
-        # validate password strength using django validators
         try:
-            password_validation.validation_password(
-                new_password,
-                request.user
-            )
+            validate_password(new_password, user=request.user)
         except ValidationError as error:
             return Response(
-                {"error": error.message},
+                {"error": list(error.messages)},
                 status=400
             )
 
-        # save new password securely
         request.user.set_password(new_password)
-        request.user.save()
+        request.user.save(update_fields=["password"])
 
         return Response(
             {"message": "Password changed successfully."},
             status=200
         )
 
-class ResetUserPasswordView(APIView):
 
-    permission_classes = [IsAdminUser]
+class ResetUserPasswordView(APIView):
+    permission_classes = [IsAdminUser, IsNotClientUser]
 
     def post(self, request, pk):
-
         user = get_object_or_404(
             User.objects.filter(client_account__isnull=True),
             pk=pk,
@@ -254,7 +238,7 @@ class ResetUserPasswordView(APIView):
         new_password = get_random_string(16)
 
         user.set_password(new_password)
-        user.save()
+        user.save(update_fields=["password"])
 
         return Response({
             "message": "Password reset successfully.",
@@ -263,4 +247,3 @@ class ResetUserPasswordView(APIView):
                 "password": new_password
             }
         }, status=status.HTTP_200_OK)
-
