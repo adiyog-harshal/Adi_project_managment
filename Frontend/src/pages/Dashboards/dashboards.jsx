@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../../services/api";
 
 import "./dashboards.css";
@@ -42,6 +42,8 @@ const Dashboard = () => {
     const [sortBy, setSortBy] = useState("none");
 
     const [notifications, setNotifications] = useState([]);
+    const notificationRef = useRef(null);
+
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
@@ -70,6 +72,23 @@ const Dashboard = () => {
         fetchProjects();
         fetchUsers();
         fetchNotifications();
+    }, []);
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (
+                notificationRef.current &&
+                !notificationRef.current.contains(event.target)
+            ) {
+                setShowNotifications(false);
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
     }, []);
 
     useEffect(() => {
@@ -749,65 +768,76 @@ console.log("PROJECT PROGRESS:", {
                     </span>
                 )}
             </button>
+            <div className="notification-container" ref={notificationRef}>
+                {showNotifications && (
+                    <div className="notification-dropdown">
 
-            {showNotifications && (
-                <div className="notification-dropdown">
-                    <div className="notification-dropdown-header">
-                        <h3>Notifications</h3>
-                        <span>{unreadCount} unread</span>
-                    </div>
+                        <div className="notification-dropdown-header">
+                            <h3>Notifications</h3>
+                            <span>{unreadCount} unread</span>
+                        </div>
 
-                    <div className="notification-list">
+                        <div className="notification-list">
 
-                        {notificationLoading ? (
-                            <p className="notification-empty">
-                                Loading notifications...
-                            </p>
-                        ) : notifications.length > 0 ? (
+                            {notificationLoading ? (
+                                <p className="notification-empty">
+                                    Loading notifications...
+                                </p>
+                            ) : notifications.length > 0 ? (
 
-                            notifications.map(notification => (
-                                <div
-                                    key={notification.id}
-                                    className={`notification-item ${
-                                        !notification.is_read ? "unread" : ""
-                                    }`}
-                                    onClick={() => 
-                                        handleNotificationClick(notification)
-                                    }
-                                >
-                                    <div className="notification-message">
-                                        <p>{notification.message}</p>
+                                notifications.map(notification => (
+                                    <div
+                                        key={notification.id}
+                                        className={`notification-item ${
+                                            !notification.is_read ? "unread" : ""
+                                        }`}
+                                        onClick={() => 
+                                            handleNotificationClick(notification)
+                                        }
+                                    >
+                                        <div className="notification-message">
+                                            <p>{notification.message}</p>
 
-                                        <small>
-                                            {new Date(
-                                                notification.created_at
-                                            ).toLocaleString("en-IN")}
-                                        </small>
+                                            <small>
+                                                {new Date(
+                                                    notification.created_at
+                                                ).toLocaleString("en-IN")}
+                                            </small>
+                                        </div>
+
+                                        {!notification.is_read && (
+                                            <span className="notification-unread-dot" />
+                                        )}
+                                    </div>
+                                ))
+
+                            ) : (
+                                <div className="notification-no-data">
+                                    <div className="notification-empty-icon">
+                                        <Bell size={20} />
                                     </div>
 
-                                    {notification.is_read && (
-                                        <span className="notification-unread-dot" />
-                                    )}
+                                    <h4>No Notifications yet</h4>
+
+                                    <p>
+                                        You're all caught up! We'll notify you when something important happens.
+                                    </p>
                                 </div>
-                            ))
+                            )}
+                        </div>
 
-                        ) : (
-                            <p className="notification-empty">
-                                No Notifications availabe.
-                            </p>
-                        )}
+                        <div className="notification-dropdown-footer">
+                            <button
+                                type="button"
+                                onClick={fetchNotifications}
+                                disabled={notificationLoading}
+                            >
+                                Refresh
+                            </button>
+                        </div>
                     </div>
-
-                    <div className="notification-dropdown-footer">
-                        <button
-                            type="button"
-                            onClick={fetchNotifications}
-                        >
-                            Refresh
-                        </button>
-                    </div>
-                </div>
-            )}
+                )}
+            </div>
         </div>
 
         

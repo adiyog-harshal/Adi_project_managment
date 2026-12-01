@@ -104,7 +104,29 @@
     background: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
-    overflow: hidden;
+    overflow: visible;
+}
+
+.action-menu-wrapper {
+    position: relative;
+    display: flex;
+    justify-content: center;
+}
+
+.action-dropdown {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    min-width: 175px;
+
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 5px;
+
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+
+    z-index: 999;
 }
 
 /*==============================================*/
@@ -177,8 +199,8 @@
 }
 
 .user-status.inactive {
-    background: #f3f4f6;
-    color: #6b7280;
+    background: #fee2e2;
+    color: #b91c1c;
 }
 
 /*=============================================*/
@@ -359,6 +381,11 @@
     font-weight: 500;
 
     color: #374151;
+}
+
+.user-form-error {
+    color: #dc2626;
+    font-size: 12px;
 }
 
 /*===========================================*/
@@ -614,6 +641,11 @@
     text-align: left;
     border-radius: 5px;
     color: #334155;
+}
+
+.users-table tbody tr:nth-last-child(-n + 2) .action-dropdown {
+    top: auto;
+    bottom: calc(100% + 5px);
 }
 
 .action-dropdown button:hover {

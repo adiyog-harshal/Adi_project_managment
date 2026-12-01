@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 
 import api from "../../services/api";
-
 import "./designations.css";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const Designations = () => {
 
@@ -103,11 +104,13 @@ const Designations = () => {
 
         setFormError("");
 
+        const isEditing = !!selectedDesignation;
+
         try {
             setSaving(true);
             setError("");
 
-            if (selectedDesignation) {
+            if (isEditing) {
 
                 // UPDATE
                 await api.put(
@@ -134,6 +137,12 @@ const Designations = () => {
 
             await fetchDesignations();
 
+            toast.success(
+                isEditing
+                    ? "Designation updated successfully!"
+                    : "Designation created successfully!"
+            );
+
         } catch (error) {
 
             console.error(
@@ -142,6 +151,12 @@ const Designations = () => {
             );
 
             setError(
+                error.response?.data?.name?.[0] ||
+                error.response?.data?.detail ||
+                "Unable to save designation."
+            );
+
+            toast.error(
                 error.response?.data?.name?.[0] ||
                 error.response?.data?.detail ||
                 "Unable to save designation."
@@ -172,7 +187,6 @@ const Designations = () => {
     };
 
     // DELETE 
-
     const handleDeleteDesignation = async (id) => {
         const confirmed = window.confirm(
             "Are you sure you want to delete this designation?"
@@ -218,7 +232,6 @@ const Designations = () => {
         }
     };
 
-    
     const filteredDesignations = designations.filter((designation) => {
         const query = searchTerm.toLowerCase();
 
@@ -291,7 +304,6 @@ const Designations = () => {
 
 
             {/* ADD DESIGNATIONS MODAL */}
-
             {showForm && (
 
                 <div className="designation-modal-overlay">
@@ -299,7 +311,6 @@ const Designations = () => {
                     <div className="designation-modal">
 
                         {/* MODAL HEADER */}
-
                         <div className="designation-modal-header">
 
                             <h2>
@@ -313,17 +324,12 @@ const Designations = () => {
                             >
                                 ×
                             </button>
-
                         </div>
-
 
                         {/* FORM */}
 
                         <div className="designation-form">
-
-
                             {/* NAME */}
-
                             <div className="designation-form-group">
 
                                 <label>
@@ -348,10 +354,7 @@ const Designations = () => {
 
                             </div>
 
-
-
                             {/* STATUS */}
-
                             <div className="designation-form-group">
 
                                 <label>
@@ -416,7 +419,6 @@ const Designations = () => {
             )}
 
             {/* ERROR */}
-
             {error && (
 
                 <div className="designations-error">
@@ -427,30 +429,19 @@ const Designations = () => {
             )}
 
             {/* DESIGNATIONS TABLE */}
-
             <div className="designations-card">
 
                 <div className="designation-table">
-
                     {/* TABLE HEADER */}
 
                     <div className="designation-table-header">
+                        <span>Designation</span>
 
-                        <span>
-                            Designation
-                        </span>
+                        <span>Status</span>
 
-                        <span>
-                            Status
-                        </span>
+                        <span>Created</span>
 
-                        <span>
-                            Created
-                        </span>
-
-                        <span>
-                            Action
-                        </span>
+                        <span>Action</span>
 
                     </div>
 
@@ -496,45 +487,43 @@ const Designations = () => {
                                
 
                                 <div className="designation-status-menu">
-    <button
-        type="button"
-        className={`designation-status-trigger ${
-            designation.status ? "active" : "inactive"
-        }`}
-        onClick={() =>
-            setOpenAction(
-                openAction === `status-${designation.id}`
-                    ? null
-                    : `status-${designation.id}`
-            )
-        }
-    >
-        <span>
-            {designation.status ? "Active" : "Inactive"}
-        </span>
+                                    <button
+                                        type="button"
+                                        className={`designation-status-trigger ${
+                                            designation.status ? "active" : "inactive"
+                                        }`}
+                                        onClick={() =>
+                                            setOpenAction(
+                                                openAction === `status-${designation.id}`
+                                                    ? null
+                                                    : `status-${designation.id}`
+                                            )
+                                        }
+                                    >
+                                        <span>
+                                            {designation.status ? "Active" : "Inactive"}
+                                        </span>
 
-        <span className="status-chevron">⌄</span>
-    </button>
+                                        <span className="status-chevron">⌄</span>
+                                    </button>
 
-    {openAction === `status-${designation.id}` && (
-        <div className="designation-status-dropdown">
-            <button
-                type="button"
-                onClick={() => {
-                    handleToggleStatus(
-                        designation,
-                        !designation.status
-                    );
-                    setOpenAction(null);
-                }}
-            >
-                {designation.status ? "Inactive" : "Active"}
-            </button>
-        </div>
-    )}
-</div>
-
-                                
+                                    {openAction === `status-${designation.id}` && (
+                                        <div className="designation-status-dropdown">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    handleToggleStatus(
+                                                        designation,
+                                                        !designation.status
+                                                    );
+                                                    setOpenAction(null);
+                                                }}
+                                            >
+                                                {designation.status ? "Inactive" : "Active"}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
 
                                 <span>
 
@@ -544,7 +533,6 @@ const Designations = () => {
                                             const date = new Date(
                                                 designation.created_at
                                             );
-
                                             
                                             const year = date.getFullYear();
 
@@ -573,7 +561,6 @@ const Designations = () => {
                                                 openAction === designation.id
                                                     ? null
                                                     : designation.id
-
                                             );
                                         }}
                                     >
@@ -604,14 +591,11 @@ const Designations = () => {
                                             </button>
                                         </div>
                                     )}
-
                                 </div>
 
                             </div>
-
                         ))
                     }
-
                     {/* NOT DATA */}
 
                     {!loading &&
@@ -677,11 +661,16 @@ const Designations = () => {
                     </div>
                 )}
             </div>
+            <ToastContainer
+                position="top-right"
+                autoClose={3000}
+                hideProgressBar={false}
+                newestOnTop
+                closeOnClick
+                pauseOnHover
+                theme="colored"
+            />
         </div>    
-
-        
-
     );
 };
-
 export default Designations;

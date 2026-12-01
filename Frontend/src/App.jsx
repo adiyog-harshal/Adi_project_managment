@@ -25,6 +25,22 @@ function RoutesLayout() {
     const [showUserMenu, setShowUserMenu] = useState(false);
     const [user, setUser] = useState(null);
 
+    useEffect(() => {
+        try {
+            const stored = localStorage.getItem("pmsSettings");
+            const preferences = stored ? JSON.parse(stored) : {};
+
+            document.documentElement.classList.toggle(
+                "dark-theme",
+                preferences.theme === "dark"
+            );
+        } catch (error) {
+            console.error("Unable to load saved theme:", error);
+            document.documentElement.classList.remove("dark-theme");
+        }
+    }, []);
+
+
     const isLoginPage = location.pathname === "/login";
 
     // Fetch the logged-in user's profile.
@@ -34,6 +50,7 @@ function RoutesLayout() {
             return;
         }
 
+    
         const token = localStorage.getItem("access_token");
 
         if (!token) {

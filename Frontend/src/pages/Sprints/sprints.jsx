@@ -1218,9 +1218,9 @@ return (
 
         <div className="sprints-header">
             <div>
-                <span className="sprints-eyebrow">PROJECT WORKSPACE</span>
+                {/* <span className="sprints-eyebrow">PROJECT WORKSPACE</span> */}
                 <h1>Sprint Management</h1>
-                <p>Plan your sprints and track task progress.</p>
+                <p>Plan and track your project sprints</p>
             </div>
 
            
@@ -1352,46 +1352,7 @@ return (
             </div>
 
             <div className="sprint-form-grid">
-                <div className="sprint-duration-field">
-                    <label htmlFor="sprint-duration">
-                        <span className="duration-icon">
-                            <CalendarDays size={15} />
-                        </span>
-                        Sprint Duration
-                    </label>
-
-                    <select
-                        id="sprint-duration"
-                        value={duration}
-                        onChange={(e) => {
-                            const value = e.target.value;
-                            setDuration(value);
-
-                            const newEndDate = calculateEndDate(
-                                sprintForm.start_date,
-                                value
-                            );
-
-                            setEndDate(newEndDate);
-
-                            setSprintForm((prev) => ({
-                                ...prev,
-                                end_date: newEndDate,
-                            }));
-                        }}
-                    >
-                        {![7, 15, 30]. includes(Number(duration)) && (
-                            <option value={duration}>
-                                {duration} Days
-                            </option>
-                        )}
-                        <option value="7">7 Days</option>
-                        <option value="15">15 Days</option>
-                        <option value="30">30 Days</option>
-                    </select>
-                </div>
-
-                <label>
+                <label className="sprint-name-field">
                     Sprint Name *
                     <input
                         required
@@ -1406,7 +1367,7 @@ return (
                     />
                 </label>
 
-                <label>
+                <label className="sprint-start-date-field">
                     Start Date *
                     <input
                         required
@@ -1431,7 +1392,7 @@ return (
                     />
                 </label>
 
-                <label>
+                <label className="sprint-end-date-field">
                     End Date *
                     <input
                         required
@@ -1447,7 +1408,7 @@ return (
                     />
                 </label>
 
-                <label className="sprint-form-full">
+                <label className="sprint-form-full sprint-goal-field">
                     Sprint Goal *
                     <textarea
                         required
@@ -1488,8 +1449,6 @@ return (
         </form>
     </div>
 )}
-
-
         <div className="sprint-list-heading">
             <div>
                 <h2>Your Sprints</h2>
@@ -1603,7 +1562,7 @@ return (
                 <div className="sprint-board-header">
                     <div>
                         <span className="sprints-eyebrow">SELECTED SPRINT</span>
-                        <h2>{selectedSprint.sprint_name} — Board</h2>
+                        <h2>{selectedSprint.sprint_name} - Board</h2>
                         <p>{selectedSprint.goal}</p>
                     </div>
 
@@ -2633,9 +2592,7 @@ return (
         </div>
     </div>
 )}
-    </div>
-
-    
+    </div>   
 );
 };
 export default Sprints;

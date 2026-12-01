@@ -177,14 +177,20 @@ const Backlog = () => {
     /* =========================
        SAVE BACKLOG
     ========================= */
-
     const handleSubmit = async (event) => {
-
         event.preventDefault();
 
+        const backlogName = form.title.trim();
 
-        if (!form.title.trim()) {
-            alert("Please enter backlog item.");
+        const backlogNameRegex = /^[\p{L}\p{N}][\p{L}\p{N}\s@#&/_.\-']*$/u;
+
+        if (!backlogName) {
+            alert("Please enter a backlog item.");
+            return;
+        }
+
+        if (!backlogNameRegex.test(backlogName)) {
+            alert("Backlog name can contain letters, numbers, spaces and special characters like @, #, &, /, - and _.");
             return;
         }
 
@@ -196,9 +202,8 @@ const Backlog = () => {
         try {
             setSaving(true);
 
-
             const payload = {
-                task_name: form.title.trim(),
+                task_name: backlogName,
                 project: Number(id),
                 assigned_to: form.assignedTo
                     ? Number(form.assignedTo)
@@ -208,30 +213,12 @@ const Backlog = () => {
                 ? Number(form.milestone)
                 : null,
                 description: form.description || "",
-
             };
 
-
-            console.log("SAVE PAYLOAD:", payload);
-            console.log("EDITING TASK:", editingTask);
-
-
             if (editingTask) {
-                // Edit
-                const response = await api.put(
-                    `tasks/${editingTask.id}/`,
-                    payload
-                );
-                console.log("UPDATE RESPONSE:", response.data);
-
+                await api.put(`tasks/${editingTask.id}/`, payload);
             } else {
-                // Create
-                const response = await api.post(
-                    "tasks/",
-                    payload
-                );
-                console.log("CREATE RESPONSE:", response.data);
-
+                await api.post("tasks/", payload);
             }
 
             // Clear form
@@ -242,29 +229,16 @@ const Backlog = () => {
                 priority: "",
                 milestone: "",
             });
-
-
-            // Close form
+           // Close form
             setEditingTask(null);
             setShowForm(false);
-
 
             // Reload backlog
             await fetchBacklog();
 
 
         } catch (error) {
-
-            console.error(
-                "BACKLOG SAVE ERROR:",
-                error.response?.data || error
-            );
-
-            console.error(
-                "STATUS:",
-                error.response?.status
-            );
-
+            console.error("BACKLOG SAVE ERROR:", error.response?.data || error);
 
             alert(
                 editingTask
@@ -477,17 +451,19 @@ const Backlog = () => {
                             {/* BACKLOG ITEM */}
                             <div className="backlog-form-group">
 
-                                <label>
-                                    Backlog Item
+                                <label htmlFor="backlog-title">
+                                    Backlog Item <span className="backlog-required-star" aria-hidden="true">*</span>
                                 </label>
 
                                 <input
+                                    id="backlog-title"
                                     type="text"
                                     name="title"
                                     value={form.title}
                                     onChange={handleChange}
                                     placeholder="Enter backlog item"
                                     autoFocus
+                                    required
                                 />
 
                             </div>
@@ -572,14 +548,16 @@ const Backlog = () => {
                             {/* PRIORITY */}
                             <div className="backlog-form-group">
 
-                                <label>
-                                    Priority
+                                <label htmlFor="backlog-priority">
+                                    Priority <span className="backlog-required-star" aria-hidden="true">*</span>
                                 </label>
 
                                 <select
+                                    id="backlog-priority"
                                     name="priority"
                                     value={form.priority}
                                     onChange={handleChange}
+                                    required
                                 >
 
                                     <option value="">
@@ -622,7 +600,9 @@ const Backlog = () => {
                                 >
                                     {saving
                                         ? "Saving..."
-                                        : "Add Backlog"}
+                                        : editingTask
+                                            ? "Update Backlog Item"
+                                            : "Add Backlog"}
                                 </button>
 
                             </div>
@@ -730,6 +710,7 @@ const Backlog = () => {
 
                                     <button
                                         type="button"
+                                        className="backlog-edit-button"
                                         title="Edit"
                                         onClick={() => handleEdit(task)}
                                     >
@@ -738,6 +719,7 @@ const Backlog = () => {
 
                                     <button
                                         type="button"
+                                        className="backlog-delete-button"
                                         title="Delete"
                                         onClick={() =>
                                             handleDelete(task.id)

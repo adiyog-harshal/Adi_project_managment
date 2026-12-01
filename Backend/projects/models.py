@@ -24,6 +24,7 @@ class Project(models.Model):
         choices=PROJECT_TYPE_CHOICES,
         default='Internal'
     )
+    sprint_duration = models.PositiveIntegerField(default=14)
 
     client = models.ForeignKey(
         Client,

@@ -62,7 +62,12 @@ import {
             {/* LOGO */}
             <div className="sidebar-logo">
                 <div className="logo-icon">PMS</div>
-                <span>Project Management System</span>
+
+                <span className="sidebar-logo-text">
+                    <span>Project</span>
+                    <span>Management</span>
+                    <span>System</span>
+                </span>
             </div>
             
             {/* NAVIGATION */}

@@ -25,6 +25,7 @@ const Projects = () => {
     const [projects, setProjects] = useState([]);
 
     const [notifications, setNotifications] = useState([]);
+    const notificationRef = useRef(null);
     const [showNotifications, setShowNotifications] = useState(false);
 
     const unreadCount = notifications.filter(
@@ -98,12 +99,38 @@ useEffect(() => {
     }
 }, [projects]);
 
+useEffect(() => {
+    const handleClickOutside = (event) => {
+        if (
+            notificationRef.current &&
+            !notificationRef.current.contains(event.target)
+        ) {
+            setShowNotifications(false);
+        }
+    };
+
+    const handleEscape = (event) => {
+        if (event.key === "Escape") {
+            setShowNotifications(false);
+        }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+        document.removeEventListener("keydown", handleEscape);
+    };
+}, []);
+
     const [selectedProject, setSelectedProject] = useState(null);
 
     const [projectForm, setProjectForm] = useState({
         project_name: "",
         project_type: "Internal",
         client: "",
+        sprint_duration: "14",
         start_date: "",
         end_date: "",
         project_manager: "",
@@ -148,6 +175,14 @@ useEffect(() => {
 
         if (!projectForm.end_date) {
             setFormError("End date is required.");
+            return;
+        }
+
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(projectForm.start_date) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(projectForm.end_date)
+        ) {
+            setFormError("Start and end dates must use a four-digit year.");
             return;
         }
 
@@ -454,11 +489,18 @@ useEffect(() => {
 
                 <div className="project-header-actions">
 
-                    <div className="notification-wrapper">
+                    <div className="notification-wrapper" ref={notificationRef}>
                         <button
                             className="header-icon-btn"
                             title="Notifications"
-                            onClick={() => setShowNotifications(!showNotifications)}
+                            onClick={() => {
+                                const nextState = !showNotifications;
+                                setShowNotifications(nextState);
+
+                                if (nextState) {
+                                    fetchNotifications();
+                                }
+                            }}
                         >
                             <Bell size={19} />
 
@@ -471,7 +513,6 @@ useEffect(() => {
 
                         {showNotifications && (
                             <div className="notification-dropdown">
-
                                 <div className="notification-header">
                                     <h3>Notifications</h3>
                                     <span className="notification-unread-count">
@@ -484,7 +525,7 @@ useEffect(() => {
                                         No notifications
                                     </div>
                                 ) : (
-                                    notifications.map((notification) => (
+                                    notifications.map(notification => (
                                         <div
                                             key={notification.id}
                                             className={`notification-item ${
@@ -508,7 +549,7 @@ useEffect(() => {
                                             </div>
 
                                             {!notification.is_read && (
-                                                <span className="unread-indicator"></span>
+                                                <span className="unread-indicator" />
                                             )}
                                         </div>
                                     ))
@@ -621,21 +662,20 @@ useEffect(() => {
                             )}
 
                             <div className="project-form-grid">
+                            {/* PROJECT NAME */}
+                            <div className="form-group project-name-field">
+                                <label>Project Name</label>
+                                <input
+                                    type="text"
+                                    name="project_name"
+                                    value={projectForm.project_name}
+                                    onChange={handleChange}
+                                    placeholder="Enter project name"
+                                />
+                            </div>
 
-    {/* PROJECT NAME - FULL WIDTH */}
-    <div className="form-group full-width project-name-field">
-        <label>Project Name</label>
-        <input
-            type="text"
-            name="project_name"
-            value={projectForm.project_name}
-            onChange={handleChange}
-            placeholder="Enter project name"
-        />
-    </div>
 
-
-                                <div className="form-group full-width">
+                                <div className="form-group project-manager-field">
                                     <label>Project Manager</label>
 
                                     <select
@@ -645,68 +685,91 @@ useEffect(() => {
                                     >
                                         <option value="">Select Project Manager</option>
 
-                                        {users.map((user) => (
-                                            <option key={user.id} value={user.id}>
-                                                {user.username}
-                                            </option>
-                                        ))}
+                                        {users.map((user) => {
+                                            const fullName = 
+                                                `${user.first_name || ""} ${user.last_name || ""}`.trim()
+                                                || user.username?.replace(/_/g, " ");
+
+                                            const designation = 
+                                                typeof user.designation === "object"
+                                                    ? user.designation?.name ||
+                                                      user.designation?.designation_name 
+                                                    : user.designation_name || user.designation;
+                                            
+                                            return(
+                                                <option key={user.id} value={user.id}>
+                                                    {fullName}
+                                                    {designation ? ` - ${designation}` : ""}
+                                                </option>
+                                            );
+                                        })}
                                     </select>
                                 </div>
 
-    {/* PROJECT TYPE */}
-    <div className="form-group project-type-field">
-        <div className="project-type-client-box">
-            <label>Project Type</label>
+                                {/* PROJECT TYPE */}
+                                <div className="form-group project-type-field">
+                                    <label>Project Type</label>
+                                    <div className="project-type-client-box">
+                                        <div className="project-type-options">
 
-            <div className="project-type-options">
+                                            <label className="project-radio">
+                                                <input
+                                                    type="radio"
+                                                    name="project_type"
+                                                    value="Internal"
+                                                    checked={projectForm.project_type === "Internal"}
+                                                    onChange={handleChange}
+                                                />
+                                                Internal Project
+                                            </label>
 
-                <label className="project-radio">
-                    <input
-                        type="radio"
-                        name="project_type"
-                        value="Internal"
-                        checked={projectForm.project_type === "Internal"}
-                        onChange={handleChange}
-                    />
-                    Internal Project
-                </label>
+                                            <label className="project-radio">
+                                                <input
+                                                    type="radio"
+                                                    name="project_type"
+                                                    value="Client"
+                                                    checked={projectForm.project_type === "Client"}
+                                                    onChange={handleChange}
+                                                />
+                                                Client Project
+                                            </label>
 
-                <label className="project-radio">
-                    <input
-                        type="radio"
-                        name="project_type"
-                        value="Client"
-                        checked={projectForm.project_type === "Client"}
-                        onChange={handleChange}
-                    />
-                    Client Project
-                </label>
+                                        </div>
 
-            </div>
+                                        {projectForm.project_type === "Client" && (
+                                            <div className="project-client-dropdown">
+                                                <label>Select Client</label>
 
-            {projectForm.project_type === "Client" && (
-                <div className="project-client-dropdown">
-                    <label>Select Client</label>
+                                                <select
+                                                    name="client"
+                                                    value={projectForm.client}
+                                                    onChange={handleChange}
+                                                >
+                                                    <option value="">Select Client Name</option>
 
-                    <select
-                        name="client"
-                        value={projectForm.client}
-                        onChange={handleChange}
-                    >
-                        <option value="">Select Client Name</option>
+                                                    {clients.map((client) => (
+                                                        <option key={client.id} value={client.id}>
+                                                            {client.client_name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
 
-                        {clients.map((client) => (
-                            <option key={client.id} value={client.id}>
-                                {client.client_name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            )}
-        </div>
-    </div>
-
-    
+                                {/* SPRINT DURATION */}
+                                <div className="form-group sprint-duration-field">
+                                    <label>Sprint Duration (Days)</label>
+                                    <input
+                                        type="number"
+                                        name="sprint_duration"
+                                        value={projectForm.sprint_duration}
+                                        onChange={handleChange}
+                                        placeholder="Enter number of days"
+                                        min="1"
+                                    />
+                                </div>
 
     {/* START DATE */}
     <div className="form-group start-date-field">
@@ -715,6 +778,8 @@ useEffect(() => {
             type="date"
             name="start_date"
             value={projectForm.start_date}
+            min="0001-01-01"
+            max="9999-12-31"
             onChange={handleChange}
         />
     </div>
@@ -726,6 +791,8 @@ useEffect(() => {
             type="date"
             name="end_date"
             value={projectForm.end_date}
+            min="0001-01-01"
+            max="9999-12-31"
             onChange={handleChange}
         />
     </div>
@@ -773,8 +840,6 @@ useEffect(() => {
 
             )}
 
-            {/* SEARCH */}
-
             {/* PROJECT TABLE */}
             <div className="projects-card">
 
@@ -785,13 +850,9 @@ useEffect(() => {
                     <div className="table-header">
 
                         <span>Projects</span>
-
                         <span>Start Date</span>
-
                         <span>End Date</span>
-
                         <span>Progress</span>
-
                         <span>Actions</span>
 
                     </div>

@@ -499,80 +499,53 @@ tbody tr:hover {
 
 .modal-overlay {
     position: fixed;
-
     inset: 0;
-
     background: rgba(10, 25, 48, 0.55);
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     z-index: 1000;
-
     padding: 20px;
 }
 
 .role-modal {
     width: 100%;
-
     max-width: 500px;
-
     background: white;
-
     border-radius: 12px;
-
     box-shadow:
         0 20px 50px rgba(0, 0, 0, 0.2);
 }
 
 .modal-header {
     display: flex;
-
     align-items: flex-start;
-
     justify-content: space-between;
-
     padding: 22px 24px;
-
     border-bottom: 1px solid #edf0f4;
 }
 
 .modal-header h2 {
     margin: 0;
-
     color: var(--navy-950);
-
     font-size: 20px;
 }
 
 .modal-header p {
     margin: 5px 0 0;
-
     color: var(--slate-500);
-
     font-size: 13px;
 }
 
 .close-button {
     border: none;
-
     background: transparent;
-
     color: var(--slate-500);
-
     width: 34px;
-
     height: 34px;
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     border-radius: 6px;
 }
 
@@ -592,13 +565,9 @@ tbody tr:hover {
 
 .form-group label {
     display: block;
-
     margin-bottom: 7px;
-
     color: var(--navy-900);
-
     font-size: 13px;
-
     font-weight: 600;
 }
 
@@ -606,19 +575,12 @@ tbody tr:hover {
 .form-group textarea,
 .form-group select {
     width: 100%;
-
     border: 1px solid #dce1e8;
-
     border-radius: 8px;
-
     padding: 11px 12px;
-
     outline: none;
-
     font-size: 14px;
-
     color: var(--ink);
-
     background: white;
 }
 
@@ -639,25 +601,17 @@ tbody tr:hover {
 
 .modal-actions {
     display: flex;
-
     justify-content: flex-end;
-
     gap: 10px;
-
     padding-top: 5px;
 }
 
 .cancel-button {
     padding: 10px 17px;
-
     border: 1px solid #dce1e8;
-
     background: white;
-
     color: var(--slate-500);
-
     border-radius: 7px;
-
     font-size: 14px;
 }
 
@@ -667,17 +621,11 @@ tbody tr:hover {
 
 .save-button {
     padding: 10px 17px;
-
     border: none;
-
     background: var(--navy-900);
-
     color: white;
-
     border-radius: 7px;
-
     font-size: 14px;
-
     font-weight: 600;
 }
 
@@ -780,4 +728,191 @@ tbody tr:hover {
     td {
         padding: 12px 15px;
     }
+}
+
+
+/* =========================================
+   GLOBAL DARK THEME
+========================================= */
+
+html.dark-theme {
+    color-scheme: dark;
+
+    --navy-950: #0b1424;
+    --navy-900: #142238;
+    --navy-800: #243954;
+    --navy-700: #34506f;
+
+    --gold-500: #d6a747;
+    --gold-400: #e2bb68;
+    --gold-050: #3b3020;
+
+    --ink: #e5eaf2;
+    --slate-500: #a3afc2;
+    --slate-300: #59677c;
+
+    --bg: #101827;
+    --surface: #1a2638;
+
+    --success: #4ade80;
+    --success-bg: #153b2a;
+
+    --danger: #ff7777;
+    --danger-bg: #432323;
+
+    --shadow:
+        0 1px 2px rgba(0, 0, 0, 0.2),
+        0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Main application */
+
+html.dark-theme body {
+    background: var(--bg);
+    color: var(--ink);
+}
+
+html.dark-theme .main-content,
+html.dark-theme .settings-page,
+html.dark-theme .roles-page {
+    background: var(--bg);
+    color: var(--ink);
+}
+
+/* Headers and headings */
+
+html.dark-theme h1,
+html.dark-theme h2,
+html.dark-theme h3,
+html.dark-theme .page-title-wrapper h1,
+html.dark-theme .card-header h2,
+html.dark-theme .modal-header h2,
+html.dark-theme .form-group label,
+html.dark-theme .role-name {
+    color: var(--ink);
+}
+
+html.dark-theme p,
+html.dark-theme small,
+html.dark-theme .page-description,
+html.dark-theme .description-cell {
+    color: var(--slate-500);
+}
+
+/* Cards and panels */
+
+html.dark-theme .roles-card,
+html.dark-theme .settings-panel,
+html.dark-theme .settings-tabs,
+html.dark-theme .card,
+html.dark-theme .dashboard-card,
+html.dark-theme .project-card,
+html.dark-theme .client-card {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+}
+
+/* Card headers */
+
+html.dark-theme .card-header,
+html.dark-theme .modal-header {
+    border-color: #344156;
+}
+
+/* Tables */
+
+html.dark-theme thead {
+    background: #202e43;
+}
+
+html.dark-theme th {
+    color: var(--slate-500);
+    border-color: #344156;
+}
+
+html.dark-theme td {
+    color: var(--ink);
+    border-color: #344156;
+}
+
+html.dark-theme tbody tr:hover {
+    background: #243247;
+}
+
+/* Inputs, dropdowns and textareas */
+
+html.dark-theme input,
+html.dark-theme textarea,
+html.dark-theme select,
+html.dark-theme .search-box {
+    background: #202e43;
+    color: var(--ink);
+    border-color: #43516a;
+}
+
+html.dark-theme input::placeholder,
+html.dark-theme textarea::placeholder {
+    color: #8996aa;
+}
+
+html.dark-theme input:focus,
+html.dark-theme textarea:focus,
+html.dark-theme select:focus {
+    border-color: var(--gold-500);
+}
+
+/* Modals */
+
+html.dark-theme .role-modal,
+html.dark-theme .modal-content,
+html.dark-theme .modal {
+    background: var(--surface);
+    color: var(--ink);
+}
+
+html.dark-theme .form-group input,
+html.dark-theme .form-group textarea,
+html.dark-theme .form-group select {
+    background: #202e43;
+    color: var(--ink);
+    border-color: #43516a;
+}
+
+html.dark-theme .cancel-button,
+html.dark-theme .edit-button {
+    background: #26364d;
+    color: var(--ink);
+    border-color: #43516a;
+}
+
+html.dark-theme .close-button:hover,
+html.dark-theme .edit-button:hover,
+html.dark-theme .cancel-button:hover {
+    background: #34445c;
+}
+
+/* Settings tabs */
+
+html.dark-theme .settings-tab {
+    color: var(--slate-500);
+}
+
+html.dark-theme .settings-tab.active {
+    background: #26364d;
+    color: var(--gold-400);
+}
+
+/* Top header */
+
+html.dark-theme .top-header {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: #344156;
+}
+
+/* Sidebar remains dark in both themes */
+
+html.dark-theme .sidebar {
+    background: #0b1424;
 }

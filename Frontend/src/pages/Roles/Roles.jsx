@@ -9,6 +9,9 @@ import {
     MoreVertical,
 } from "lucide-react";
 
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 import RoleModal from "./RoleModal";
 import "./Roles.css";
 import api from "../../services/api";
@@ -110,6 +113,7 @@ function Roles() {
     };
     // Save role
     const handleSaveRole = async (roleData) => {
+        const isEditing = !!selectedRole;
 
         const payload = {
             role_name: roleData.name.trim(),
@@ -119,21 +123,31 @@ function Roles() {
         };
 
         try {
-            if (selectedRole) {
+            if (isEditing) {
                 await api.put(`roles/${selectedRole.id}/`, payload);
             } else {
                 await api.post("roles/", payload);
             }
 
             await fetchRoles();
+
             setIsModalOpen(false);
             setSelectedRole(null);
 
-        } catch (error) {
-            console.error("Failed to save role:", error.response?.data || error);
-            alert(
-                "Failed to save role. Check the browser console for the error."
+            // Success toast
+            toast.success(
+                isEditing
+                    ? "Role updated successfully!"
+                    : "Role created successfully!"
             );
+
+        } catch (error) {
+            console.error(
+                "Failed to save role:", 
+                error.response?.data || error
+            );
+            toast.error("Failed to save role. Please try again.");
+            
         }
     };
     // Search
@@ -316,6 +330,16 @@ function Roles() {
                 }}
                 onSave={handleSaveRole}
                 role={selectedRole}
+            />
+
+            <ToastContainer
+                position="top-right"
+                autoClose={3000}
+                hideProgressBar={false}
+                newestOnTop
+                closeOnClick
+                pauseOnHover
+                theme="colored"
             />
         </div>
     );
