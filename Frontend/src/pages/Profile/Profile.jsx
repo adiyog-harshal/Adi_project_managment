@@ -173,7 +173,6 @@ function Profile() {
       <header className="profile-heading">
         <div>
           <h1>My Profile</h1>
-          <h1>PROFILE COMPONENT IS RENDERING</h1>
           <p>View and manage your personal information.</p>
         </div>
       </header>

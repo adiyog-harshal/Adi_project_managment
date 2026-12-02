@@ -26,7 +26,7 @@ const statusToFrontend = {
 };
 
 function Milestones() {
-    
+
 
     const { id } = useParams();
     const navigate = useNavigate();
@@ -73,7 +73,7 @@ function Milestones() {
                 : data.results || [];
 
             const projectMilestones = milestoneList.filter(
-                (milestone) => 
+                (milestone) =>
                     Number(milestone.project) === Number(id)
             );
 
@@ -112,7 +112,7 @@ function Milestones() {
         (item) => Number(item.id) === Number(milestone.project)
     );
 
-    
+
 
     return `${milestone.name}
         ${milestone.description}
@@ -226,7 +226,7 @@ function Milestones() {
             if (!response.ok) {
                 const responseData = await response.json();
 
-                const errorMessage = 
+                const errorMessage =
                     responseData.milestone_name?.[0] ||
                     responseData.detail ||
                     'Unable to save module.';
@@ -299,7 +299,7 @@ function Milestones() {
             </button>
 
             <div className="milestones-header">
-                
+
                 <div>
                     <h1 className='milestones-title'>
                         <Flag size={16} />
@@ -319,7 +319,7 @@ function Milestones() {
                 </button>
             </div>
 
-        
+
 
             {/* Milestones Table */}
             <div className="milestones-card">
@@ -424,7 +424,7 @@ function Milestones() {
 
             </div>
 
-            
+
             {/* Add / Edit Milestone Modal */}
             {showForm && (
                 <div className="milestone-form-overlay">
@@ -482,7 +482,7 @@ function Milestones() {
                             </div> */}
 
                             {/* Dates */}
-                            
+
                             {/* Status */}
                             <div className="milestone-form-group">
                                 <label>Status</label>

@@ -17,14 +17,12 @@ import {
 import { PMSPageHeader } from "../../components/Common/Common";
 import api from "../../services/api";
 import "./client.css";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+
 
 const emptyClient = {
     client_name: "",
     project_name: "",
     email: "",
-    country_code: "+91",
     phone_number: "",
     address: "",
 };
@@ -88,8 +86,6 @@ export default function Clients() {
     const [showCredentialPassword, setShowCredentialPassword] = useState(false);
 
     const [copyMessage, setCopyMessage] = useState("");
-
-    
 
     const fetchClients = async () => {
         try {
@@ -188,8 +184,6 @@ export default function Clients() {
         setIsSaving(true);
         setError("");
 
-        const isEditing = !!editingClient;
-
         const payload = Object.fromEntries(
             Object.entries(form).map(([key, value]) => [
                 key,
@@ -198,7 +192,7 @@ export default function Clients() {
         );
 
         try {
-            if (isEditing) {
+            if (editingClient) {
                 await api.put(`clients/${editingClient.id}/`, payload);
             } else {
                 await api.post("clients/", payload);
@@ -208,26 +202,10 @@ export default function Clients() {
             setEditingClient(null);
             setForm(emptyClient);
 
-            toast.success(
-                isEditing
-                    ? "Client updated successfully!"
-                    : "Client created successfully!"
-            );
-
             await fetchClients();
         } catch (requestError) {
             console.error("Failed to save client:", requestError);
-
-            const responseData = requestError.response?.data;
-
-            if (responseData?.email) {
-                setError(`Email Address: ${responseData.email.join(" ")}`);
-            } else {
-                setError(getErrorMessage(requestError));
-            }
-
-            toast.error(getErrorMessage(requestError));
-
+            setError(getErrorMessage(requestError));
         } finally {
             setIsSaving(false);
         }
@@ -252,14 +230,10 @@ export default function Clients() {
 
         try {
             await api.delete(`clients/${client.id}/`);
-
-            toast.success("Client deleted successfully!");
-
             await fetchClients();
         } catch (requestError) {
             console.error("Failed to delete client:", requestError);
             setError(getErrorMessage(requestError));
-            toast.error(getErrorMessage(requestError));
         }
     };
 
@@ -271,11 +245,11 @@ export default function Clients() {
         setIsCreatingAccountId(client.id);
 
         try {
-            
+
             const response = await api.post(
                 `clients/${client.id}/create-account/`
             );
-            // Save credentials 
+            // Save credentials
             setCredentials({
                 clientName: client.client_name,
                 username: response.data.username,
@@ -285,16 +259,13 @@ export default function Clients() {
             setShowCredentialPassword(false);
             setCopyMessage("");
 
-            toast.success("Client login account created successfully!");
-
             await fetchClients();
-        
+
         } catch (requestError) {
             console.error("Create client account error:", requestError);
 
             setError(getErrorMessage(requestError));
-            toast.error(getErrorMessage(requestError));
-        
+
         } finally {
             setIsCreatingAccountId(null);
         }
@@ -313,13 +284,11 @@ export default function Clients() {
             await navigator.clipboard.writeText(text);
 
             setCopyMessage("Credentials copied successfull!y");
-            toast.success("Credentials copied successfully!");
         } catch (error) {
 
             console.error("Copy failed:", error);
 
             setCopyMessage("Unable to copy. Please copy manually.");
-            toast.error("Unable to copy credentials.");
         }
     };
 
@@ -341,12 +310,10 @@ export default function Clients() {
 
             setShowCredentialPassword(false);
             setCopyMessage("");
-            toast.success("Client password reset successfully!");
 
         } catch (requestError) {
             console.error("Password reset error:", requestError);
             setError(getErrorMessage(requestError));
-            toast.error(getErrorMessage(requestError));
         }
     };
 
@@ -396,8 +363,8 @@ export default function Clients() {
                             onChange={(event) =>
                                 setSearch(event.target.value)
                             }
-                            placeholder="Search clients "
-                            aria-label="Search clients "
+                            placeholder="Search clients or projects"
+                            aria-label="Search clients or projects"
                         />
                     </label>
                 </div>
@@ -453,7 +420,7 @@ export default function Clients() {
                                                 </span>
                                             )}
                                         </td>
-                                        
+
                                         <td className="client-action-cell">
                                             <div
                                                 className="client-action-wrap"
@@ -599,14 +566,12 @@ export default function Clients() {
                             className="client-form"
                             onSubmit={handleSubmit}
                         >
-                            {/* CLIENT NAME -MANDATORY */}
                             <label>
-                                <span className="client-label-text">
-                                    Client Name <span className="required-star">*</span>
-                                </span>
+                                Client Name
 
                                 <input
                                     type="text"
+                                    maxLength="200"
                                     value={form.client_name}
                                     onChange={(event) =>
                                         setForm({
@@ -617,11 +582,9 @@ export default function Clients() {
                                     required
                                 />
                             </label>
-                            {/* EMAIL ADRESS -MANDATORY */}
+
                             <label>
-                                <span className="client-label-text">
-                                    Email Address <span className="required-star">*</span>
-                                </span>
+                                Email Address
 
                                 <input
                                     type="email"
@@ -634,33 +597,12 @@ export default function Clients() {
                                         })
                                     }
                                     placeholder="Enter email address"
-                                    required
                                 />
                             </label>
-                            {/* CONTACT NUMBER MANDWATORY */}
+
                             <label>
-                                <span className="client-label-text">
-                                    Contact Number <span className="required-star">*</span>
+                                Contact Number
 
-                                </span>
-
-                                <div className="client-phone-group">
-                                    <select
-                                        value={form.country_code}
-                                        onChange={(event) => 
-                                            setForm({
-                                                ...form,
-                                                country_code: event.target.value,
-                                            })
-                                        }
-                                    >
-                                        <option value="+91">IN +91</option>
-                                        <option value="+1">US +1</option>
-                                        <option value="+44">GB +44</option>
-                                        <option value="+61">AU +61</option>
-                                        <option value="+971">AE +971</option>
-                                    </select>
-                                
                                 <input
                                     type="tel"
                                     maxLength="10"
@@ -672,9 +614,7 @@ export default function Clients() {
                                         })
                                     }
                                     placeholder="Enter 10-digit phone number"
-                                    required
                                 />
-                                </div>
                             </label>
 
                             <label>
@@ -753,7 +693,7 @@ export default function Clients() {
 
                                 <div className="client-detail-item">
                                     <span>Client Name</span>
-                                    <strong>{selectedClient.client_name || "-"}</strong>
+                                    <strong>{selectedClient.project_name || "-"}</strong>
                                 </div>
 
                                 <div className="client-detail-item">
@@ -826,6 +766,7 @@ export default function Clients() {
                         aria-modal="true"
                         aria-labelledby="credentials-title"
                     >
+
                         <div className="credentials-success-icon">
                             <UserPlus size={28} />
                         </div>
@@ -840,24 +781,8 @@ export default function Clients() {
 
                         <div className="credentials-details">
 
-                            <label>
-                                Client Name <span className="required-star">*</span>
-
-                                <input
-                                    type="text"
-                                    maxLength="200"
-                                    value={form.client_name}
-                                    onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            client_name: event.target.value,
-                                        })
-                                    }
-                                    required
-                                />
-                            </label>
-
                             <label>Client Name</label>
+
                             <div className="credentials-value">
                                 {credentials.clientName}
                             </div>
@@ -896,6 +821,7 @@ export default function Clients() {
                                         : <Eye size={18} />
                                     }
                                 </button>
+
                             </div>
 
                         </div>
@@ -935,18 +861,11 @@ export default function Clients() {
                             </button>
 
                         </div>
+
                     </section>
+
                 </div>
             )}
-            <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop
-                closeOnClick
-                pauseOnHover
-                theme="colored"                
-            />
-        </section>       
+        </section>
     );
 }

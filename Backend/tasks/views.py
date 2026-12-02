@@ -35,7 +35,7 @@ def get_visible_tasks(user):
     return Task.objects.filter(
         project__in=get_visible_projects(user)
     ).distinct()
-    
+
 
 class TaskListCreateView(generics.ListCreateAPIView):
 
@@ -239,7 +239,7 @@ class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
 
             elif new_assignee is not None:
                 notify_task_assigned(task)
-                
+
     def perform_destroy(self, instance):
 
         if hasattr(self.request.user, "client_account"):

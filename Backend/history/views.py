@@ -6,6 +6,7 @@ from rest_framework.pagination import PageNumberPagination
 
 from .models import ActivityLog
 from .serializers import ActivityLogSerializer
+from clients.permissions import IsNotClientUser
 
 
 class HistoryPagination(PageNumberPagination):
@@ -16,7 +17,7 @@ class HistoryPagination(PageNumberPagination):
 
 class ActivityLogListView(generics.ListAPIView):
     serializer_class = ActivityLogSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsNotClientUser]
     pagination_class = HistoryPagination
 
     filter_backends = [

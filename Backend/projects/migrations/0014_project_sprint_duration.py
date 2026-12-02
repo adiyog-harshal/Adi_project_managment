@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projects', '0012_project_client'),
+        ('projects', '0013_alter_project_client'),
     ]
 
     operations = [

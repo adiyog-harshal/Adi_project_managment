@@ -5,6 +5,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from history.services import log_activity
+from clients.models import Client
+from clients.permissions import is_client_user
+from .serializers import ClientProjectSerializer
 
 from .models import (
     Project,
@@ -33,46 +36,45 @@ from django.shortcuts import render, get_object_or_404
 from django.db import models
 from django.db.models import Count, Q
 
-def get_visible_projects(user):
-    # Admin / superuser cxan see evrything
-    if user.is_superuser:
-        return Project.objects.all()
 
-    # Project managers and assigned members
-    return Project.objects.filter(
-        Q(project_manager=user) |
-        Q(project_members__user=user)
-    ).distinct()
+def get_project_values(project):
+    return {
+        "project_name": project.project_name,
+        "description": project.description,
+        "start_date": str(project.start_date) if project.start_date else None,
+        "end_date": str(project.end_date) if project.end_date else None,
+        "status": project.status,
+        "project_manager": project.project_manager_id,
+    }
+
 
 class ProjectListCreateView(generics.ListCreateAPIView):
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
-        return get_visible_projects(self.request.user)
+    def get_serializer_class(self):
+        if is_client_user(self.request.user):
+            return ClientProjectSerializer
+
+        return ProjectSerializer
 
     def get_queryset(self):
         user = self.request.user
 
-        #Superusers can see all projects
+        # Client users see only their assigned projects.
+        if is_client_user(user):
+            client = Client.objects.get(user=user)
+            return client.projects.all()
+
+        # Preserve existing Admin and employee access.
         if user.is_superuser:
             queryset = Project.objects.all()
-
-        # Client can see only thire projects
-        elif hasattr(user, "client_account"):
-            queryset = Project.objects.filter(
-                client__user=user               
-            )
-
-        # Employee and project Mangaers
         else:
-            # Members and project managers can see their projects.
             queryset = Project.objects.filter(
-                Q(project_members__user=user) |
-                Q(project_manager=user)
+                models.Q(project_members__user=user) |
+                models.Q(project_manager=user)
             ).distinct()
 
-        # Preserve task-count annotations.
         return queryset.annotate(
             total_tasks=Count('tasks', distinct=True),
             completed_tasks=Count(
@@ -83,48 +85,109 @@ class ProjectListCreateView(generics.ListCreateAPIView):
         )
 
     def perform_create(self, serializer):
-        if hasattr(self.request.user, "client_account"):
+        if is_client_user(self.request.user):
             raise PermissionDenied(
-                "Clients cannot create projects."
+                "Client accounts cannot create projects."
             )
-        serializer.save()
+
+        project = serializer.save()
+
+        log_activity(
+            user=self.request.user,
+            module="Projects",
+            action="Created",
+            object_id=project.id,
+            object_name=project.project_name,
+            description=f"Project '{project.project_name}' was created.",
+            new_values=get_project_values(project),
+        )
 
 class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return get_visible_projects(self.request.user)
-
-    def get_queryset(self):
         user = self.request.user
 
-        # Admin can access all projects
-        if user.is_superuser:
-           return Project.objects.all()
+        if is_client_user(user):
+            client = Client.objects.get(user=user)
+            return client.projects.all()
 
-        # client can access only their own projects
-        elif hasattr(user, "client_account"):
-           return Project.objects.filter(
-               client__user=user
-           )
-       
-        # Employees and project Managers
+        if user.is_superuser:
+            return Project.objects.all()
+
         return Project.objects.filter(
-           models.Q(project_members__user=user) |
-           models.Q(project_manager=user)
+            models.Q(project_members__user=user) |
+            models.Q(project_manager=user)
         ).distinct()
 
-    def perform_update(self, serializer):
-        if hasattr(self.request.user, "client__account"):
-            raise PermissionDenied(
-                "Clients cannot update projects."
-            )
-        serializer.save()
+    def get_serializer_class(self):
+        if is_client_user(self.request.user):
+            return ClientProjectSerializer
 
+        return ProjectSerializer
+    def perform_update(self, serializer):
+        if is_client_user(self.request.user):
+            raise PermissionDenied(
+                "Client accounts cannot modify projects."
+            )
+
+        project = self.get_object()
+        user = self.request.user
+
+        is_project_manager = (
+            project.project_manager_id == user.id
+            or project.project_members.filter(
+                user=user,
+                is_project_manager=True
+            ).exists()
+        )
+
+        if not (user.is_staff or is_project_manager):
+            raise PermissionDenied(
+                "Only Admins and Project Managers can edit projects."
+            )
+
+        old_values = get_project_values(project)
+
+        project = serializer.save()
+
+        new_values = get_project_values(project)
+
+        changed_fields = [
+            field
+            for field in old_values
+            if old_values[field] != new_values[field]
+        ]
+
+        if changed_fields:
+            log_activity(
+                user=user,
+                module="Projects",
+                action="Updated",
+                object_id=project.id,
+                object_name=project.project_name,
+                description=(
+                    f"Project '{project.project_name}' was updated. "
+                    f"Changed fields: {', '.join(changed_fields)}."
+                ),
+                old_values={
+                    field: old_values[field]
+                    for field in changed_fields
+                },
+                new_values={
+                    field: new_values[field]
+                    for field in changed_fields
+                },
+            )
 
     def perform_destroy(self, instance):
         user = self.request.user
+
+        if is_client_user(user):
+            raise PermissionDenied(
+                "Client accounts cannot delete projects."
+            )
 
         is_project_manager = (
             instance.project_manager_id == user.id
@@ -139,15 +202,7 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
                 "Only Admins and Project Managers can delete projects."
             )
 
-        old_values = {
-            "project_name": instance.project_name,
-            "description": instance.description,
-            "status": instance.status,
-            "project_manager": (
-                instance.project_manager.username
-                if instance.project_manager else None
-            ),
-        }
+        old_values = get_project_values(instance)
 
         log_activity(
             user=user,
@@ -160,31 +215,48 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
         )
 
         instance.delete()
-        
+
 class ProjectCommentListCreateView(generics.ListCreateAPIView):
 
     serializer_class = ProjectCommentSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-
         project_id = self.kwargs["project_id"]
 
-        return ProjectComment.objects.filter(
+        queryset = ProjectComment.objects.filter(
             project_id=project_id
         ).select_related(
             "user",
             "project"
-        ).order_by("created_at")
+        )
+
+        if is_client_user(self.request.user):
+            queryset = queryset.filter(
+                project__clients__user=self.request.user
+            )
+
+        return queryset.order_by("created_at")
 
     def perform_create(self, serializer):
-
         project_id = self.kwargs["project_id"]
+
+        if is_client_user(self.request.user):
+            assigned = Client.objects.filter(
+                user=self.request.user,
+                projects__id=project_id
+            ).exists()
+
+            if not assigned:
+                raise PermissionDenied(
+                    "You can only comment on your assigned projects."
+                )
 
         serializer.save(
             project_id=project_id,
             user=self.request.user
         )
+
 
 
 class ProjectCommentDetailView(
@@ -200,6 +272,7 @@ class ProjectCommentDetailView(
     permission_classes = [IsAuthenticated]
 
     def perform_update(self, serializer):
+
 
         comment = self.get_object()
 
@@ -231,12 +304,10 @@ class NotificationListView(generics.ListAPIView):
         ).order_by("-created_at")
 
         unread = self.request.query_params.get("unread")
-
         if unread == "true":
             queryset = queryset.filter(is_read=False)
 
         return queryset
-
 class NotificationReadView(generics.UpdateAPIView):
 
     serializer_class = NotificationSerializer
@@ -249,7 +320,14 @@ class NotificationReadView(generics.UpdateAPIView):
         )
 
     def perform_update(self, serializer):
-        serializer.save(is_read=True)
+
+
+        notification = serializer.save(
+            is_read=True
+        )
+
+        mark_notification_as_read(notification)
+
 
 class ResourceListCreateView(generics.ListCreateAPIView):
 
@@ -272,6 +350,7 @@ class ResourceListCreateView(generics.ListCreateAPIView):
             "project",
             "task"
         )
+
 
 class ResourceDetailView(generics.RetrieveUpdateDestroyAPIView):
 

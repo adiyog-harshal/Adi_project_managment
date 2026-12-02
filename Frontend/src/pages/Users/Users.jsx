@@ -108,7 +108,7 @@ function Users() {
         setShowForm(false);
         setEditingUser(null);
     };
-    
+
 const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -205,7 +205,7 @@ const handleResetPassword = async (user) => {
         );
     }
 };
-    
+
     const handleDelete = async (id) => {
         const confirmed = window.confirm(
             "Are you sure you want to delete this user?"
@@ -480,26 +480,26 @@ const handleResetPassword = async (user) => {
                                                                 <Trash2 size={15} />
                                                                 Delete
                                                             </button>
-                                                            
+
                                                         {/* {(currentUser?.is_staff || currentUser?.is_superuser) && ( */}
                                                             <button
                                                                 type="button"
                                                                 onClick={() => {
                                                                     handleResetPassword(user);
                                                                     setOpenActionId(null);
-                                                                }}                                                                
+                                                                }}
                                                             >
                                                                 <LockKeyhole size={15} />
                                                                 Reset Password
                                                             </button>
 
-                                                        
-                                                        
+
+
                                                         </div>
                                                     )}
-                                                </div>                                                    
+                                                </div>
                                                 )}
-                                                                                                                               
+
                                         </div>
                                     </td>
                                 </tr>
@@ -658,7 +658,7 @@ const handleResetPassword = async (user) => {
                     </div>
                 </div>
             )}
-            
+
             {/* Employee Login Credentials Modal */}
             {credentials && (
                 <div className="credentials-overlay">

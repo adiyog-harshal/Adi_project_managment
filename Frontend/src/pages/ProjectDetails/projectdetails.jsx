@@ -9,8 +9,7 @@ import {
     Users,
     ListTodo,
     Flag,
-    Layers,
-    LayoutDashboard
+    Layers
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -23,7 +22,7 @@ const ProjectDetails = () => {
 
     const [project, setProject] = useState(null);
     const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true); 
+    const [loading, setLoading] = useState(true);
 
     const [members, setMembers] = useState([]);
     const [tasks, setTasks] = useState([]);
@@ -92,9 +91,9 @@ const assignedUserIds = new Set(
 
             // ONLY TASKS BELONGING TO THIS PROJECT
             const projectTasks = allTasks.filter((task) => {
-                const taskProjectId = 
+                const taskProjectId =
                     task.project && typeof task.project === "object"
-                    ? task.project.id 
+                    ? task.project.id
                     : task.project;
                 return String(taskProjectId) === String(id);
             });
@@ -104,7 +103,7 @@ const assignedUserIds = new Set(
         console.log("USERS:", userData);
         console.log("MEMBERS:", memberData);
         console.log("TASKS:", projectTasks);
-        
+
         // SET STATE
         setProject(projectResponse.data);
         setUsers(userData);
@@ -132,7 +131,7 @@ const assignedUserIds = new Set(
 
             // keep sprints belonging to this project
             const projectData = data.filter((sprint) => {
-                const sprintProjectId = 
+                const sprintProjectId =
                     typeof sprint.project === "object"
                         ? sprint.project?.id
                         : sprint.project;
@@ -141,7 +140,7 @@ const assignedUserIds = new Set(
 
             setProjectSprints(projectData);
         } catch (error) {
-            console.error("Failed to fetch project sprints:", 
+            console.error("Failed to fetch project sprints:",
                 error.response?.data || error.message);
             setProjectSprints([]);
         } finally {
@@ -301,10 +300,11 @@ const assignedUserIds = new Set(
         }
     };
 
+
     const projectManager = users.find(
         (user) => user.id === project?.project_manager
     );
-    
+
     if (loading) {
 
         return (
@@ -315,11 +315,12 @@ const assignedUserIds = new Set(
 
     }
 
+
     if (!project) {
 
         return (
             <div className="project-details-page">
-                
+
                 <div className="project-not-found">
                     Project not found.
                 </div>
@@ -330,43 +331,31 @@ const assignedUserIds = new Set(
     }
 
     const getProjectStatus = () => {
-        if (!project?.start_date) {
-            return "Not Started";
+        if (!project?.start_date || !project?.end_date){
+            return "-";
         }
-
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
         const startDate = new Date(project.start_date);
         startDate.setHours(0, 0, 0, 0);
 
-        const endDate = project.end_date
-            ? new Date(project.end_date)
-            : null;
-
-        if (endDate) {
-            endDate.setHours(0, 0, 0, 0);
-        }
+        const endDate = new Date(project.end_date);
+        endDate.setHours(0, 0, 0, 0);
 
         if (startDate > today) {
             return "Not Started";
         }
 
-        const allTasksCompleted = 
-            tasks.length > 0 &&
-            tasks.every(task =>
-                task.status?.toLowerCase() === "completed"
-            );
+        if (startDate <= today && endDate >= today) {
+            return "Ongoing";
+        }
 
-        if (allTasksCompleted) {
+        if (endDate < today) {
             return "Completed";
         }
 
-        if (endDate && endDate < today) {
-            return "Overdue";
-        }
-
-        return "Ongoing";
+        return "-";
     };
 
     // OVERVIEW PAGE CALCULATION
@@ -387,7 +376,8 @@ const assignedUserIds = new Set(
         totalTasks > 0
             ? Math.round((completedTasks / totalTasks) * 100)
             : 0;
-  
+
+
 const handleMemberRoleChange = async (
     memberId,
     roleField,
@@ -403,7 +393,7 @@ const handleMemberRoleChange = async (
             //  if assigning a role, uncheck it for other members.
             if (checked) {
                 return { ...member, [roleField]: false};
-            }  
+            }
 
             return member;
         })
@@ -452,70 +442,69 @@ const handleMemberRoleChange = async (
             <div className="project-workspace">
                 {/* LEFT SIDEBAR */}
 
-                {/* HORIZONTAL PROJECT NAVIGATION */}
-                <nav className="project-horizontal-nav">
+                <aside className="project-workspace-sidebar">
+                    <div className="workspace-sidebar-heading">
+                        PROJECT MENU
+                    </div>
+
+                    <div className="section-title">
+                        <FileText size={19} />
+                        <h2>Project Details</h2>
+
+                    </div>
 
                     <button
                         type="button"
-                        className={`project-nav-btn ${
-                            activeSection === "overview" ? "active" : ""
-                        }`}
-                        onClick={() => setActiveSection("overview")}
-                    >
-                        <LayoutDashboard size={17} />
-                        <span>Overview</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`project-nav-btn ${
-                            activeSection === "details" ? "active" : ""
-                        }`}
-                        onClick={() => setActiveSection("details")}
-                    >
-                        <FileText size={17} />
-                        <span>Project Details</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`project-nav-btn ${
+                        className={`project-section-btn ${
                             activeSection === "members" ? "active" : ""
                         }`}
                         onClick={() => setActiveSection("members")}
                     >
                         <Users size={17} />
-                        <span>Team Members</span>
+                        Team Members
                     </button>
 
                     <button
                         type="button"
-                        className="project-nav-btn"
+                        className="project-section-btn"
                         onClick={() => navigate(`/projects/${id}/milestones`)}
                     >
                         <Flag size={17} />
-                        <span>Modules</span>
+                        Modules
                     </button>
 
                     <button
                         type="button"
-                        className="project-nav-btn"
-                        onClick={() => navigate(`/projects/${id}/backlog`)}
+                        className="project-section-btn"
+                        onClick={() =>
+                            navigate(`/projects/${id}/backlog`)
+                        }
                     >
                         <ListTodo size={17} />
-                        <span>Backlog</span>
+                        Backlog
                     </button>
 
                     <button
                         type="button"
-                        className="project-nav-btn"
+                        className="project-section-btn"
                         onClick={() => navigate(`/projects/${id}/sprints`)}
                     >
                         <Layers size={17} />
-                        <span>Sprints</span>
+                        Sprints
                     </button>
 
-                </nav>
+                    <button
+                        type="button"
+                        className={`project-section-btn ${
+                            activeSection === "overview" ? "active" : ""
+                        }`}
+                        onClick={() => setActiveSection("overview")}
+                    >
+                        <FileText size={17} />
+                        Overview
+                    </button>
+
+                </aside>
 
                 {/* RIGHT SIDE CONTENT */}
                 <main className="project-workspace-content">
@@ -524,17 +513,19 @@ const handleMemberRoleChange = async (
                 {activeSection === "details" && (
                     <div className="project-details-content">
 
-                        {/* BACK BUTTON */}
+                    {/* BACK BUTTON */}
+
                         <button
                             type="button"
                             className="back-project-btn"
                             onClick={() => navigate("/projects")}
                         >
                             <ArrowLeft size={16} />
-                            Back to Projects
+                            Back to Project
                         </button>
-                        
+
                         {/* PROJECT HEADER */}
+
                         <div className="project-details-header">
 
                             <div className="project-title-section">
@@ -544,7 +535,7 @@ const handleMemberRoleChange = async (
                                 </div>
                                 <div>
                                     <h1>
-                                            {project.project_name}                            
+                                            {project.project_name}
                                     </h1>
                                 </div>
                             </div>
@@ -563,9 +554,11 @@ const handleMemberRoleChange = async (
                             </span>
 
                         </div>
-                        
+
                         {/* PROJECT SUMMARY CARDS */}
+
                         <div className="project-summary-grid">
+
                             <div className="project-summary-card">
 
                                 <div className="summary-icon manager-icon">
@@ -583,6 +576,7 @@ const handleMemberRoleChange = async (
 
 
                             <div className="project-summary-card">
+
                                 <div className="summary-icon start-date-icon">
                                     <CalendarDays size={18} />
                                 </div>
@@ -598,6 +592,7 @@ const handleMemberRoleChange = async (
 
 
                             <div className="project-summary-card">
+
                                 <div className="summary-icon end-date-icon">
                                     <CalendarDays size={18} />
                                 </div>
@@ -613,6 +608,7 @@ const handleMemberRoleChange = async (
 
 
                             <div className="project-summary-card">
+
                                 <div className="summary-icon status-icon">
                                     <CircleCheck size={18} />
                                 </div>
@@ -625,31 +621,18 @@ const handleMemberRoleChange = async (
                                 </div>
 
                             </div>
+
                         </div>
 
-                        {/* SPRINT DURATION */}
-                        <div className="project-summary-card">
-                            <div className="summary-icon sprint-duration-icon">
-                                <Layers size={18} />
-                            </div>
-
-                            <div>
-                                <span>Sprint Duration</span>
-                                <strong>
-                                    {project.sprint_duration
-                                        ? `${project.sprint_duration} Days`
-                                        : "Not Set"}
-                                </strong>
-                            </div>
-                        </div>
 
                         {/* PROJECT INFORMATION */}
+
                         <div className="project-information-card">
 
                             <div className="project-information-grid">
-                                
+
                                 <div className="project-description">
-                                    
+
                                     <div className="description-header">
                                         <h3>Description</h3>
                                     </div>
@@ -662,7 +645,7 @@ const handleMemberRoleChange = async (
                         </div>
                     </div>
                 )}
-                    
+
                     {activeSection === "overview" && (
                         <div className="overview-scroll-content">
                         <div className="project-overview">
@@ -702,6 +685,7 @@ const handleMemberRoleChange = async (
 
 
                             <div className="overview-progress-card">
+
                                 <div className="overview-progress-header">
                                     <div>
                                         <h3>Project Progress</h3>
@@ -721,6 +705,7 @@ const handleMemberRoleChange = async (
                                         }}
                                     />
                                 </div>
+
                             </div>
 
                             {/* ALL PROJECTS SPRINTS */}
@@ -736,7 +721,7 @@ const handleMemberRoleChange = async (
                                         className="overview-view-button"
                                         onClick={() => navigate(`/projects/${id}/sprints`)}
                                     >
-                                        Manage Sprints 
+                                        Manage Sprints
                                     </button>
                                 </div>
 
@@ -747,7 +732,7 @@ const handleMemberRoleChange = async (
                                         No sprints created for this project.
                                     </div>
                                 ) : (
-                                    
+
                                 <div className="overview-sprints-list">
                                 {projectSprints.map((sprint) => (
                                     <div
@@ -802,8 +787,10 @@ const handleMemberRoleChange = async (
                                         <ListTodo size={20} />
 
                                     </div>
+
+
                                     <div className="overview-list">
-                                       
+
                                     <div className="overview-list backlog-scroll-list">
                                         {tasks.map((task) => (
                                             <div
@@ -850,10 +837,13 @@ const handleMemberRoleChange = async (
                                     >
                                         View Backlog →
                                     </button>
+
                                 </div>
 
                                 {/* MILESTONES */}
+
                                 <div className="overview-card">
+
                                     <div className="overview-card-header">
 
                                         <div>
@@ -865,6 +855,7 @@ const handleMemberRoleChange = async (
 
                                         <Flag size={20} />
                                     </div>
+
                                     <div className="overview-list overview-modules-lest">
                                         {modulesLoading ? (
                                             <div className="overview-empty">
@@ -876,14 +867,14 @@ const handleMemberRoleChange = async (
                                             </div>
                                         ) : (
                                             projectModules.map((module) => (
-                                                <div 
+                                                <div
                                                     className="overview-module-item"
                                                     key={module.id}
                                                 >
-                                                    {module.milestone_name || module.name || "Untitled Module"}                                       
-                                                </div>                                      
+                                                    {module.milestone_name || module.name || "Untitled Module"}
+                                                </div>
                                             ))
-                                        )}                               
+                                        )}
                                     </div>
 
                                     <button
@@ -895,8 +886,10 @@ const handleMemberRoleChange = async (
                                     >
                                         View Modules →
                                     </button>
+
                                 </div>
                             </div>
+
                         </div>
                         </div>
                     )}
@@ -907,7 +900,7 @@ const handleMemberRoleChange = async (
                     <div className="project-section-content">
 
                         <div className="team-members-header">
-                        
+
                             <div className="section-title">
                                 <Users size={19} />
                                 <h2>Team Members</h2>
@@ -927,7 +920,7 @@ const handleMemberRoleChange = async (
                         </div>
 
                         {members.length === 0 ? (
-                            
+
                             <p className="empty-section-message">
                                 No team members assigned to this project.
                             </p>
@@ -939,7 +932,7 @@ const handleMemberRoleChange = async (
 
                                     // GET USER ID FROM MEMBER OBJECT
                                     if (
-                                        member.user && 
+                                        member.user &&
                                         typeof member.user === "object"
                                     ) {
                                         memberUserId = member.user.id;
@@ -956,7 +949,7 @@ const handleMemberRoleChange = async (
 
                                     // FIND COMPLETE USER DETAILS
                                     const memberUser = users.find(
-                                        (item) => 
+                                        (item) =>
                                             String(item.id) === String(memberUserId)
                                     );
 
@@ -972,7 +965,7 @@ const handleMemberRoleChange = async (
                                     const designation =
                                         typeof memberUser?.designation === "object"
                                             ? memberUser?.designation?.name
-                                            : memberUser?.designation;                               
+                                            : memberUser?.designation;
 
                                     return (
                                         <div
@@ -1004,7 +997,9 @@ const handleMemberRoleChange = async (
                                             </div>
 
                                             {/* MEMBER ROLE CHECKBOXES */}
+
                                             <div className="member-role-checkboxes">
+
                                                 <label className="member-role-option">
                                                     <input
                                                         type="checkbox"
@@ -1024,7 +1019,7 @@ const handleMemberRoleChange = async (
                                                     <input
                                                         type="checkbox"
                                                         checked={Boolean(member.is_project_manager)}
-                                                        onChange={(e) => 
+                                                        onChange={(e) =>
                                                             handleMemberRoleChange(
                                                                 member.id,
                                                                 "is_project_manager",
@@ -1043,7 +1038,8 @@ const handleMemberRoleChange = async (
                         )}
                     </div>
                     </div>
-                    )}                  
+                    )}
+
                 </main>
             </div>
 
@@ -1076,7 +1072,9 @@ const handleMemberRoleChange = async (
                         <div className="member-form-group">
 
                             <label>Select Team Members</label>
+
                             <div className="member-selection-list">
+
                                 {users.length === 0 ? (
 
                                     <p className="no-available-members">
@@ -1084,6 +1082,7 @@ const handleMemberRoleChange = async (
                                     </p>
 
                                 ) : (
+
                                     users.map((user) => {
 
                                         const isAlreadyAssigned = assignedUserIds.has(
@@ -1114,6 +1113,7 @@ const handleMemberRoleChange = async (
                                                     isAlreadyAssigned ? "assigned-member-option" : ""
                                                 }`}
                                             >
+
                                                 <input
                                                     type="checkbox"
                                                     checked={isAlreadyAssigned || isSelected}
@@ -1131,15 +1131,19 @@ const handleMemberRoleChange = async (
                                                         );
                                                     }}
                                                 />
+
                                                 <div className="member-selection-info">
 
                                                     <strong>{fullName}</strong>
+
                                                     <span>{designation}</span>
+
                                                     <span>
                                                         {user.email || "Email not available"}
                                                     </span>
 
                                                 </div>
+
                                                 {isAlreadyAssigned ? (
                                                     <span className="member-assigned-badge">
                                                         Already Assigned
@@ -1149,10 +1153,13 @@ const handleMemberRoleChange = async (
                                                         Available
                                                     </span>
                                                 )}
+
                                             </label>
                                         );
                                     })
+
                                 )}
+
                             </div>
 
                             <p className="selected-members-count">
@@ -1160,6 +1167,8 @@ const handleMemberRoleChange = async (
                             </p>
 
                         </div>
+
+
                         <div className="member-modal-actions">
 
                             <button
@@ -1185,9 +1194,13 @@ const handleMemberRoleChange = async (
                             </button>
                         </div>
                     </div>
+
                 </div>
             )}
+
         </div>
+
     );
+
 };
 export default ProjectDetails;

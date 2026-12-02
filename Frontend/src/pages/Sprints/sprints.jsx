@@ -1218,12 +1218,12 @@ return (
 
         <div className="sprints-header">
             <div>
-                {/* <span className="sprints-eyebrow">PROJECT WORKSPACE</span> */}
+                <span className="sprints-eyebrow">PROJECT WORKSPACE</span>
                 <h1>Sprint Management</h1>
-                <p>Plan and track your project sprints</p>
+                <p>Plan your sprints and track task progress.</p>
             </div>
 
-           
+
 
             <button
                 type="button"
@@ -1352,7 +1352,46 @@ return (
             </div>
 
             <div className="sprint-form-grid">
-                <label className="sprint-name-field">
+                <div className="sprint-duration-field">
+                    <label htmlFor="sprint-duration">
+                        <span className="duration-icon">
+                            <CalendarDays size={15} />
+                        </span>
+                        Sprint Duration
+                    </label>
+
+                    <select
+                        id="sprint-duration"
+                        value={duration}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            setDuration(value);
+
+                            const newEndDate = calculateEndDate(
+                                sprintForm.start_date,
+                                value
+                            );
+
+                            setEndDate(newEndDate);
+
+                            setSprintForm((prev) => ({
+                                ...prev,
+                                end_date: newEndDate,
+                            }));
+                        }}
+                    >
+                        {![7, 15, 30]. includes(Number(duration)) && (
+                            <option value={duration}>
+                                {duration} Days
+                            </option>
+                        )}
+                        <option value="7">7 Days</option>
+                        <option value="15">15 Days</option>
+                        <option value="30">30 Days</option>
+                    </select>
+                </div>
+
+                <label>
                     Sprint Name *
                     <input
                         required
@@ -1367,7 +1406,7 @@ return (
                     />
                 </label>
 
-                <label className="sprint-start-date-field">
+                <label>
                     Start Date *
                     <input
                         required
@@ -1392,7 +1431,7 @@ return (
                     />
                 </label>
 
-                <label className="sprint-end-date-field">
+                <label>
                     End Date *
                     <input
                         required
@@ -1408,7 +1447,7 @@ return (
                     />
                 </label>
 
-                <label className="sprint-form-full sprint-goal-field">
+                <label className="sprint-form-full">
                     Sprint Goal *
                     <textarea
                         required
@@ -1449,6 +1488,8 @@ return (
         </form>
     </div>
 )}
+
+
         <div className="sprint-list-heading">
             <div>
                 <h2>Your Sprints</h2>
@@ -1562,7 +1603,7 @@ return (
                 <div className="sprint-board-header">
                     <div>
                         <span className="sprints-eyebrow">SELECTED SPRINT</span>
-                        <h2>{selectedSprint.sprint_name} - Board</h2>
+                        <h2>{selectedSprint.sprint_name} — Board</h2>
                         <p>{selectedSprint.goal}</p>
                     </div>
 
@@ -1584,7 +1625,7 @@ return (
                             Add Tasks
                         </button>
 
-                        {selectedSprint && 
+                        {selectedSprint &&
                             (selectedSprint.status || "").toLowerCase() === "planned" && (
                             <button
                                 type="button"
@@ -1609,7 +1650,7 @@ return (
 
                         {selectedSprint &&
                             (selectedSprint.status || "").toLowerCase() === "in progress" && (
-                            
+
                                 <button
                                     type="button"
                                     className="complete-sprint-button"
@@ -2041,8 +2082,8 @@ return (
                                                                                 : "Unassigned")}
                                                                 </p>
                                                             </section>
-                                                        </div>                                                                                                                           
-                                                                                                       
+                                                        </div>
+
                                                                                            {/* TASK SCHEDULE AND MANUAL TIME */}
                                                         <section className="task-info-section task-schedule-section">
                                                             <h4>Task Schedule</h4>
@@ -2138,7 +2179,7 @@ return (
                                                                     </button>
 
                                                                     {/* ACTUAL SCHEDULE */}
-                                                                    
+
 {/* ACTUAL SCHEDULE */}
 {selectedTask.status === "Completed" && (
     <>
@@ -2218,7 +2259,7 @@ return (
                                                             )}
 
                                                         </section>
-                                                            
+
                                                     </div>
                                                 </>
                                             );
@@ -2592,7 +2633,9 @@ return (
         </div>
     </div>
 )}
-    </div>   
+    </div>
+
+
 );
 };
 export default Sprints;

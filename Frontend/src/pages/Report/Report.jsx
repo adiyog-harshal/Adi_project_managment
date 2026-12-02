@@ -1,82 +1,49 @@
-
 import React, { useEffect, useState } from "react";
 import {
     FileSpreadsheet,
     FileText,
     BarChart3,
     RefreshCw,
-    Filter,
-    CheckCircle2,
-    Clock3,
-    Hourglass,
-    Layers,
-    Users,
-    AlertTriangle
+    Download,
+    Filter
 } from "lucide-react";
 import api from "../../services/api";
 import "./Report.css";
 
 const reportTypes = [
-    {
-        value: "projects",
-        label: "Project Status",
-        description: "Project dates, status and task completion"
-    },
-    {
-        value: "tasks",
-        label: "Task Report",
-        description: "Task status, priority and overdue tasks"
-    },
-    {
-        value: "sprints",
-        label: "Sprint Progress",
-        description: "Sprint progress and task completion"
-    },
-    {
-        value: "workload",
-        label: "Team Workload",
-        description: "Employee assignments and workload"
-    }
+    { value: "projects", label: "Project Status", description: "Project dates, status and task completion" },
+    { value: "tasks", label: "Task Report", description: "Task status, priority and overdue tasks" },
+    { value: "sprints", label: "Sprint Progress", description: "Sprint progress and task completion" },
+    { value: "workload", label: "Team Workload", description: "Employee assignments and workload" }
 ];
 
 const statusOptions = ["To Do", "In Progress", "Completed", "On Hold"];
 
-const emptyFilters = {
-    project: "",
-    sprint: "",
-    status: "",
-    assigned_to: "",
-    date_from: "",
-    date_to: ""
-};
-
-const getNumber = (value) => {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : 0;
-};
-
-const normalize = (value) =>
-    String(value || "").toLowerCase().trim();
-
-const countStatus = (rows, statuses) =>
-    rows.filter((row) =>
-        statuses.includes(normalize(row.status))
-    ).length;
-
-const sumField = (rows, field) =>
-    rows.reduce((total, row) => total + getNumber(row[field]), 0);
-
 const Report = () => {
     const [reportType, setReportType] = useState("projects");
-
     const [options, setOptions] = useState({
         projects: [],
         sprints: [],
         employees: []
     });
 
-    const [filters, setFilters] = useState({ ...emptyFilters });
-    const [appliedFilters, setAppliedFilters] = useState({ ...emptyFilters });
+    const [filters, setFilters] = useState({
+        project: "",
+        sprint: "",
+        status: "",
+        assigned_to: "",
+        date_from: "",
+        date_to: ""
+    });
+
+    const [appliedFilters, setAppliedFilters] = useState({
+        project: "",
+        sprint: "",
+        status: "",
+        assigned_to: "",
+        date_from: "",
+        date_to: ""
+    });
 
     const [rows, setRows] = useState([]);
     const [count, setCount] = useState(0);
@@ -88,7 +55,6 @@ const Report = () => {
         const loadOptions = async () => {
             try {
                 const response = await api.get("reports/options/");
-
                 setOptions({
                     projects: response.data.projects || [],
                     sprints: response.data.sprints || [],
@@ -125,18 +91,12 @@ const Report = () => {
                 setRows(response.data.rows || []);
                 setCount(response.data.count || 0);
             } catch (err) {
-                console.error("Report API Error:", err);
-                console.error("Response:", err.response?.data);
-
                 setRows([]);
                 setCount(0);
-
                 setError(
                     err.response?.data?.error ||
                     err.response?.data?.detail ||
-                    `Unable to generate report. Status: ${
-                        err.response?.status || "Network Error"
-                    }`
+                    "Unable to generate the report. Please try again."
                 );
             } finally {
                 setLoading(false);
@@ -170,8 +130,17 @@ const Report = () => {
     };
 
     const resetFilters = () => {
-        setFilters({ ...emptyFilters });
-        setAppliedFilters({ ...emptyFilters });
+        const emptyFilters = {
+            project: "",
+            sprint: "",
+            status: "",
+            assigned_to: "",
+            date_from: "",
+            date_to: ""
+        };
+
+        setFilters(emptyFilters);
+        setAppliedFilters(emptyFilters);
         setError("");
     };
 
@@ -204,9 +173,7 @@ const Report = () => {
             const link = document.createElement("a");
 
             link.href = url;
-            link.download = `${reportType}_report.${
-                format === "excel" ? "xlsx" : "pdf"
-            }`;
+            link.download = `${reportType}_report.${format === "excel" ? "xlsx" : "pdf"}`;
 
             document.body.appendChild(link);
             link.click();
@@ -214,7 +181,6 @@ const Report = () => {
 
             window.URL.revokeObjectURL(url);
         } catch (err) {
-            console.error("Report export error:", err);
             setError("Export failed. Please try again.");
         } finally {
             setExporting("");
@@ -222,8 +188,7 @@ const Report = () => {
     };
 
     const visibleSprints = options.sprints.filter((sprint) =>
-        !filters.project ||
-        String(sprint.project_id) === String(filters.project)
+        !filters.project || String(sprint.project_id) === String(filters.project)
     );
 
     const showTaskFilters = ["tasks", "sprints", "workload"].includes(reportType);
@@ -236,143 +201,6 @@ const Report = () => {
     const selectedReport = reportTypes.find(
         (item) => item.value === reportType
     );
-
-    // Calculate summary cards from the actual API rows.
-    const getSummaryCards = () => {
-        if (reportType === "workload") {
-            return [
-                {
-                    label: "Team Members",
-                    value: count,
-                    icon: Users,
-                    color: "purple"
-                },
-                {
-                    label: "Completed Tasks",
-                    value: sumField(rows, "completed_tasks"),
-                    icon: CheckCircle2,
-                    color: "green"
-                },
-                {
-                    label: "In Progress",
-                    value: sumField(rows, "in_progress_tasks"),
-                    icon: Clock3,
-                    color: "blue"
-                },
-                {
-                    label: "Pending Tasks",
-                    value: sumField(rows, "pending_tasks"),
-                    icon: Hourglass,
-                    color: "orange"
-                }
-            ];
-        }
-
-        const completed = countStatus(rows, ["completed"]);
-        const inProgress = countStatus(rows, ["in progress"]);
-        const pending = reportType === "projects"
-            ? countStatus(rows, ["planning", "on hold"])
-            : reportType === "sprints"
-                ? countStatus(rows, ["planned", "cancelled"])
-                : countStatus(rows, ["to do", "on hold"]);
-
-        const totalLabel = {
-            projects: "Total Projects",
-            tasks: "Total Tasks",
-            sprints: "Total Sprints"
-        }[reportType];
-
-        return [
-            {
-                label: totalLabel,
-                value: count,
-                icon: Layers,
-                color: "purple"
-            },
-            {
-                label: "Completed",
-                value: completed,
-                icon: CheckCircle2,
-                color: "green"
-            },
-            {
-                label: "In Progress",
-                value: inProgress,
-                icon: Clock3,
-                color: "blue"
-            },
-            {
-                label: reportType === "projects" ? "Planning / On Hold" : "Pending",
-                value: pending,
-                icon: Hourglass,
-                color: "orange"
-            }
-        ];
-    };
-
-    const summaryCards = getSummaryCards();
-
-    // Display colored status and priority labels.
-    const renderBadge = (value, type = "status") => {
-        const normalized = normalize(value).replace(/\s+/g, "-");
-
-        return (
-            <span className={`report-badge ${type}-${normalized}`}>
-                {value}
-            </span>
-        );
-    };
-
-    // Display completion as a progress bar.
-    const renderProgress = (value) => {
-        const numericValue = Math.min(
-            100,
-            Math.max(0, getNumber(String(value).replace("%", "")))
-        );
-
-        return (
-            <div className="report-progress">
-                <div className="report-progress-track">
-                    <div
-                        className={`report-progress-fill ${
-                            numericValue === 100 ? "complete" : ""
-                        }`}
-                        style={{ width: `${numericValue}%` }}
-                    />
-                </div>
-                <span>{numericValue}%</span>
-            </div>
-        );
-    };
-
-    const renderCell = (key, value) => {
-        if (value === null || value === undefined || value === "") {
-            return "-";
-        }
-
-        if (key === "status") {
-            return renderBadge(value, "status");
-        }
-
-        if (key === "priority") {
-            return renderBadge(value, "priority");
-        }
-
-        if (key === "completion") {
-            return renderProgress(value);
-        }
-
-        if (key === "overdue_days" && getNumber(value) > 0) {
-            return (
-                <span className="report-overdue">
-                    <AlertTriangle size={13} />
-                    {value} days
-                </span>
-            );
-        }
-
-        return String(value);
-    };
 
     return (
         <div className="report-page">
@@ -397,9 +225,7 @@ const Report = () => {
                         <button
                             type="button"
                             key={item.value}
-                            className={`report-type-card ${
-                                reportType === item.value ? "selected" : ""
-                            }`}
+                            className={`report-type-card ${reportType === item.value ? "selected" : ""}`}
                             onClick={() => setReportType(item.value)}
                         >
                             <span className="report-type-icon">
@@ -511,11 +337,7 @@ const Report = () => {
                     </div>
 
                     <div className="report-filter-actions">
-                        <button
-                            type="button"
-                            className="report-reset-button"
-                            onClick={resetFilters}
-                        >
+                        <button type="button" className="report-reset-button" onClick={resetFilters}>
                             <RefreshCw size={15} />
                             Reset
                         </button>
@@ -557,28 +379,6 @@ const Report = () => {
                     </div>
                 </div>
 
-                {/* Dynamic summary cards */}
-                <div className="report-summary-grid">
-                    {summaryCards.map((card) => {
-                        const Icon = card.icon;
-
-                        return (
-                            <div
-                                className={`report-summary-card ${card.color}`}
-                                key={card.label}
-                            >
-                                <div className="report-summary-top">
-                                    <span>{card.label}</span>
-                                    <div className="report-summary-icon">
-                                        <Icon size={19} />
-                                    </div>
-                                </div>
-                                <strong>{card.value}</strong>
-                            </div>
-                        );
-                    })}
-                </div>
-
                 <div className="report-result-summary">
                     <span>
                         {loading ? "Generating report..." : `${count} records found`}
@@ -618,7 +418,9 @@ const Report = () => {
                                     <tr key={index}>
                                         {Object.keys(rows[0]).map((key) => (
                                             <td key={key}>
-                                                {renderCell(key, row[key])}
+                                                {row[key] === null || row[key] === undefined
+                                                    ? "-"
+                                                    : String(row[key])}
                                             </td>
                                         ))}
                                     </tr>

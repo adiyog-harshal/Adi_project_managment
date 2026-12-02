@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import "./Sidebar.css";
@@ -51,6 +51,9 @@ import {
     }, [setShowUserMenu]);
 
     const displayName = user?.username || "My Account";
+const displayRole = user?.is_superuser
+    ? "Admin"
+    : user?.role_name || "Team Member";
     const masterActive =
         location.pathname === "/roles" ||
         location.pathname === "/designations" ||
@@ -62,14 +65,9 @@ import {
             {/* LOGO */}
             <div className="sidebar-logo">
                 <div className="logo-icon">PMS</div>
-
-                <span className="sidebar-logo-text">
-                    <span>Project</span>
-                    <span>Management</span>
-                    <span>System</span>
-                </span>
+                <span>Project Management System</span>
             </div>
-            
+
             {/* NAVIGATION */}
             <nav className="sidebar-nav">
                 <NavLink
@@ -103,6 +101,16 @@ import {
                 <span>Users</span>
                 </NavLink>
 
+
+                {/* <NavLink
+                    to="/milestones"
+                    className={({ isActive }) =>
+                        `sidebar-link ${isActive ? "active" : ""}`
+                    }
+                >
+                    <ClipboardList size={20} />
+                    <span>Milestones</span>
+                </NavLink> */}
                 <NavLink
                     to="/history"
                     className={({ isActive }) =>
@@ -122,7 +130,6 @@ import {
                     <ChartNoAxesCombined size={20} />
                     <span>Reports</span>
                 </NavLink>
-
                 {/* MASTER MENU */}
                 <div className="master-menu">
 
@@ -252,9 +259,14 @@ import {
                                 {avatarText || "U"}
                             </div>
 
-                            <span className="sidebar-profile-name">
-                                {displayName}
-                            </span>
+                            <div className="sidebar-profile-info">
+    <span className="sidebar-profile-name">
+        {displayName}
+    </span>
+    <span className="sidebar-profile-role">
+        {displayRole}
+    </span>
+</div>
                         </button>
 
                     </div>
@@ -264,3 +276,5 @@ import {
 };
 
 export default Sidebar;
+
+
