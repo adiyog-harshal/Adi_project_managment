@@ -90,13 +90,40 @@ const Designations = () => {
         }
     };
 
+    
     const handleCreateDesignation = async () => {
 
-        if (!designationForm.name.trim()) {
+        const designationName = designationForm.name.trim();
+
+        // Required validation
+        if (!designationName) {
             setFormError("Designation name is required.");
             return;
         }
-        
+
+        // Name validation
+        const designationRegex = /^[A-Za-z][A-Za-z0-9\s&/-]*$/;
+
+        if (!designationRegex.test(designationName)) {
+            setFormError(
+                "Only letters, numbers, spaces, &, / and - are allowed. Name must start with a letter."
+            );
+            return;
+        }
+
+        // Minimum length
+        if (designationName.length < 2) {
+            setFormError("Designation name must contain at least 2 characters.");
+            return;
+        }
+
+        // Maximum length
+        if (designationName.length > 50) {
+            setFormError("Designation name cannot exceed 50 characters.");
+            return;
+        }
+
+        // Status validation
         if (designationForm.status === "") {
             setFormError("Status is required.");
             return;
@@ -105,6 +132,12 @@ const Designations = () => {
         setFormError("");
 
         const isEditing = !!selectedDesignation;
+
+        // Send trimmed name to backend
+        const payload = {
+            ...designationForm,
+            name: designationName
+        };
 
         try {
             setSaving(true);
@@ -115,7 +148,7 @@ const Designations = () => {
                 // UPDATE
                 await api.put(
                     `designations/${selectedDesignation.id}/`,
-                    designationForm
+                    payload
                 );
 
             } else {
@@ -123,7 +156,7 @@ const Designations = () => {
                 // CREATE
                 await api.post(
                     "designations/",
-                    designationForm
+                    payload
                 );
             }
 
@@ -166,6 +199,7 @@ const Designations = () => {
             setSaving(false);
         }
     };
+
 
     // EDIT DESIGNATION
     const handleEditDesignation = (designation) => {
@@ -233,17 +267,15 @@ const Designations = () => {
     };
 
     const filteredDesignations = designations.filter((designation) => {
-        const query = searchTerm.toLowerCase();
+        const query = searchTerm.trim().toLowerCase();
+        const status = designation.status ? "Active" : "Inactive";
 
-        return (
-            String(designation.name || "")
-                .toLowerCase()
-                .includes(query) ||
-            String(designation.status || "")
+        return [designation.name, status].some((value) =>
+            String(value || "")
                 .toLowerCase()
                 .includes(query)
         );
-    });     
+    });
 
     const totalPages = Math.ceil(filteredDesignations.length / itemsPerPage);
 
@@ -278,6 +310,18 @@ const Designations = () => {
                     </div>
                 </div>
 
+                <div className="designations-toolbar">
+                    <label className="designation-search-box">
+                        <Search size={18} aria-hidden="true" />
+                        <input
+                            type="search"
+                            placeholder="Search designations..."
+                            aria-label="Search designations"
+                            value={searchTerm}
+                            onChange={(event) => setSearchTerm(event.target.value)}
+                        />
+                    </label>
+                </div>
 
                 <button
                     className="add-designation-btn"
@@ -571,22 +615,26 @@ const Designations = () => {
                                         <div className="designation-action-dropdown">
                                             <button
                                                 type="button"
+                                                className="designation-edit-action"
                                                 onClick={() => {
                                                     console.log("EDIT BUTTON CLICKED");
                                                     setOpenAction(null);
                                                     handleEditDesignation(designation);
                                                 }}
                                             >
+                                                <Pencil size={15} aria-hidden="true" />
                                                 Edit
                                             </button>
 
                                             <button
                                                 type="button"
+                                                className="designation-delete-action"
                                                 onClick={() => {
                                                     setOpenAction(null);
                                                     handleDeleteDesignation(designation.id);
                                                 }}
                                             >
+                                                <Trash2 size={15} aria-hidden="true" />
                                                 Delete
                                             </button>
                                         </div>
@@ -599,13 +647,13 @@ const Designations = () => {
                     {/* NOT DATA */}
 
                     {!loading &&
-                        designations.length === 0 &&
+                        filteredDesignations.length === 0 &&
                         !error && (
 
                             <div className="empty-designation">
-
-                                No designations found
-
+                                {searchTerm.trim()
+                                    ? "No matching designations found"
+                                    : "No designations found"}
                             </div>
                         )}
                 </div>

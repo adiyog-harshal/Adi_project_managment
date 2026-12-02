@@ -26,6 +26,8 @@ function Roles() {
     const [selectedRole, setSelectedRole] = useState(null);
 
     const [search, setSearch] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [rolesPerPage] = useState(5);
 
     const [openActionId, setOpenActionId] = useState(null);
 
@@ -151,14 +153,27 @@ function Roles() {
         }
     };
     // Search
-    const filteredRoles = roles.filter((role) => {
+const filteredRoles = roles.filter((role) => {
+    const searchText = search.toLowerCase();
 
-        const searchText = search.toLowerCase();
+    return role.name.toLowerCase().includes(searchText);
+});
 
-        return (
-            role.name.toLowerCase().includes(searchText)
-        );
-    });
+// Pagination
+const indexOfLastRole = currentPage * rolesPerPage;
+const indexOfFirstRole = indexOfLastRole - rolesPerPage;
+
+const currentRoles = filteredRoles.slice(
+    indexOfFirstRole,
+    indexOfLastRole
+);
+
+const totalPages = Math.ceil(filteredRoles.length / rolesPerPage);
+
+const handleSearch = (value) => {
+    setSearch(value);
+    setCurrentPage(1);
+};
 
     return (
         <div className="roles-page">
@@ -198,16 +213,20 @@ function Roles() {
             <div className="roles-card">
 
                 <div className="card-header">
-
                     <div>
-                        <h2>
-                            Roles
-                        </h2>
+                        <h2>Roles</h2>
+                        <p>{roles.length} roles configured</p>
+                    </div>
 
-                        <p>
-                            {roles.length} roles configured
-                        </p>
+                    <div className="roles-search-wrapper">
+                        <Search size={18} />
 
+                        <input
+                            type="text"
+                            placeholder="Search roles..."
+                            value={search}
+                            onChange={(e) => handleSearch(e.target.value)}
+                        />
                     </div>
                 </div>
 
@@ -227,17 +246,14 @@ function Roles() {
 
                             {filteredRoles.length === 0 ? (
                                <tr>
-                                    <td
-                                        colSpan="5"
-                                        className="empty-state"
-                                    >
+                                    <td colSpan="3" className="empty-state">
                                         No roles found
                                     </td>
                                 </tr>
 
                             ) : (
 
-                                filteredRoles.map((role, index) => (
+                                currentRoles.map((role, index) => (
 
                                     <tr key={role.id}>
                                         <td>
@@ -319,6 +335,52 @@ function Roles() {
                         </tbody>
                     </table>
                 </div>
+                
+                {/* Pagination */}
+                {filteredRoles.length > 0 && (
+                    <div className="roles-pagination">
+
+                        <p>
+                            Showing {indexOfFirstRole + 1} to{" "}
+                            {Math.min(indexOfLastRole, filteredRoles.length)} of{" "}
+                            {filteredRoles.length} roles
+                        </p>
+
+                        <div className="pagination-buttons">
+
+                            <button
+                                type="button"
+                                disabled={currentPage === 1}
+                                onClick={() => setCurrentPage((prev) => prev - 1)}
+                            >
+                                Previous
+                            </button>
+
+                            {Array.from(
+                                { length: totalPages },
+                                (_, index) => index + 1
+                            ).map((page) => (
+                                <button
+                                    type="button"
+                                    key={page}
+                                    className={currentPage === page ? "active-page" : ""}
+                                    onClick={() => setCurrentPage(page)}
+                                >
+                                    {page}
+                                </button>
+                            ))}
+
+                            <button
+                                type="button"
+                                disabled={currentPage === totalPages}
+                                onClick={() => setCurrentPage((prev) => prev + 1)}
+                            >
+                                Next
+                            </button>
+
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Modal */}

@@ -1209,3 +1209,101 @@
 .role-actions-dropdown .role-delete-action:hover {
     background: #fef2f2;
 }
+
+
+/* Search Bar */
+.roles-search-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #dcdfe5;
+    border-radius: 8px;
+    padding: 9px 12px;
+    width: 260px;
+    background: #fff;
+    color: #64748b;
+}
+
+.roles-search-wrapper:focus-within {
+    border-color: #2563eb;
+}
+
+.roles-search-wrapper input {
+    border: none;
+    outline: none;
+    min-width: 0;
+    width: 100%;
+    font-size: 14px;
+    background: transparent;
+    color: #333;
+}
+
+.main-content .roles-page .roles-card .roles-search-wrapper input,
+.main-content .roles-page .roles-card .roles-search-wrapper input:focus {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Pagination */
+.roles-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-top: 1px solid #eee;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.roles-pagination p {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+}
+
+.pagination-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pagination-buttons button {
+    padding: 7px 12px;
+    border: 1px solid #dcdfe5;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #333;
+}
+
+.pagination-buttons button.active-page {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+.pagination-buttons button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .card-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+    }
+
+    .roles-search-wrapper {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .roles-pagination {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

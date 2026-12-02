@@ -2598,6 +2598,11 @@
     background: #5840d5 !important;
 }
 
+.project-form-grid .form-group label .required-marker {
+    margin-left: 3px;
+    color: #dc2626;
+}
+
 
 /* NOTIFICATION */
 .notification-item {
