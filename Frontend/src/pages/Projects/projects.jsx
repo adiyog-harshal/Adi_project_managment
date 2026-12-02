@@ -18,6 +18,8 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import "./projects.css";
 import CommonSearch from "../../components/Common/Common.jsx";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 const Projects = () => {
 
     const [showForm, setShowForm] = useState(false);
@@ -200,8 +202,9 @@ useEffect(() => {
         }
 
         try {
+            const isEditing = !!editingProject;
 
-            if (editingProject) {
+            if (isEditing) {
 
                 await api.put(
                     `projects/${editingProject.id}/`,
@@ -216,6 +219,12 @@ useEffect(() => {
                 );
 
             }
+
+            toast.success(
+                isEditing
+                    ? "Project updated successfully!"
+                    : "Project created successfully!"
+            );
 
             await fetchProjects();
 
@@ -664,7 +673,9 @@ useEffect(() => {
                             <div className="project-form-grid">
                             {/* PROJECT NAME */}
                             <div className="form-group project-name-field">
-                                <label>Project Name</label>
+                                <label>
+                                    Project Name <span className="required-marker">*</span>
+                                </label>
                                 <input
                                     type="text"
                                     name="project_name"
@@ -676,7 +687,9 @@ useEffect(() => {
 
 
                                 <div className="form-group project-manager-field">
-                                    <label>Project Manager</label>
+                                    <label>
+                                        Project Manager <span className="required-marker">*</span>
+                                    </label>
 
                                     <select
                                         name="project_manager"
@@ -708,7 +721,9 @@ useEffect(() => {
 
                                 {/* PROJECT TYPE */}
                                 <div className="form-group project-type-field">
-                                    <label>Project Type</label>
+                                    <label>
+                                        Project Type <span className="required-marker">*</span>
+                                    </label>
                                     <div className="project-type-client-box">
                                         <div className="project-type-options">
 
@@ -738,7 +753,9 @@ useEffect(() => {
 
                                         {projectForm.project_type === "Client" && (
                                             <div className="project-client-dropdown">
-                                                <label>Select Client</label>
+                                                <label>
+                                                    Select Client <span className="required-marker">*</span>
+                                                </label>
 
                                                 <select
                                                     name="client"
@@ -760,7 +777,9 @@ useEffect(() => {
 
                                 {/* SPRINT DURATION */}
                                 <div className="form-group sprint-duration-field">
-                                    <label>Sprint Duration (Days)</label>
+                                    <label>
+                                        Sprint Duration (Days) <span className="required-marker">*</span>
+                                    </label>
                                     <input
                                         type="number"
                                         name="sprint_duration"
@@ -771,42 +790,46 @@ useEffect(() => {
                                     />
                                 </div>
 
-    {/* START DATE */}
-    <div className="form-group start-date-field">
-        <label>Start Date</label>
-        <input
-            type="date"
-            name="start_date"
-            value={projectForm.start_date}
-            min="0001-01-01"
-            max="9999-12-31"
-            onChange={handleChange}
-        />
-    </div>
+                            {/* START DATE */}
+                            <div className="form-group start-date-field">
+                                <label>
+                                    Start Date <span className="required-marker">*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    name="start_date"
+                                    value={projectForm.start_date}
+                                    min="0001-01-01"
+                                    max="9999-12-31"
+                                    onChange={handleChange}
+                                />
+                            </div>
 
-    {/* END DATE */}
-    <div className="form-group end-date-field">
-        <label>End Date</label>
-        <input
-            type="date"
-            name="end_date"
-            value={projectForm.end_date}
-            min="0001-01-01"
-            max="9999-12-31"
-            onChange={handleChange}
-        />
-    </div>
+                            {/* END DATE */}
+                            <div className="form-group end-date-field">
+                                <label>
+                                    End Date <span className="required-marker">*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    name="end_date"
+                                    value={projectForm.end_date}
+                                    min="0001-01-01"
+                                    max="9999-12-31"
+                                    onChange={handleChange}
+                                />
+                            </div>
 
-    {/* DESCRIPTION - FULL WIDTH */}
-    <div className="form-group full-width description-field">
-        <label>Description</label>
-        <textarea
-            name="description"
-            value={projectForm.description}
-            onChange={handleChange}
-            placeholder="Enter project description"
-        />
-    </div>
+                            {/* DESCRIPTION - FULL WIDTH */}
+                            <div className="form-group full-width description-field">
+                                <label>Description</label>
+                                <textarea
+                                    name="description"
+                                    value={projectForm.description}
+                                    onChange={handleChange}
+                                    placeholder="Enter project description"
+                                />
+                            </div>
 
                             </div>
 
@@ -1016,7 +1039,16 @@ useEffect(() => {
                     </div>
                 </div>
             </div>
-        </div>      
+        <ToastContainer
+            position="top-right"
+            autoClose={3000}
+            hideProgressBar={false}
+            newestOnTop
+            closeOnClick
+            pauseOnHover
+            theme="colored"
+        />
+        </div>
     );
 };
 export default Projects;
