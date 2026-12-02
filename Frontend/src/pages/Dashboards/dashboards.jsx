@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../../services/api";
 
 import "./dashboards.css";
@@ -42,6 +42,7 @@ const Dashboard = () => {
     const [sortBy, setSortBy] = useState("none");
 
     const [notifications, setNotifications] = useState([]);
+    const notificationRef = useRef(null);
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
@@ -71,6 +72,22 @@ const Dashboard = () => {
         fetchUsers();
         fetchNotifications();
     }, []);
+    useEffect(() => {
+    function handleClickOutside(event) {
+        if (
+            notificationRef.current &&
+            !notificationRef.current.contains(event.target)
+        ) {
+            setShowNotifications(false);
+        }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+    };
+}, []);
 
     useEffect(() => {
         const fetchProjectTasks = async () => {
@@ -734,7 +751,9 @@ console.log("PROJECT PROGRESS:", {
             />
         </div>
 
-        <div className="dashboard-notification-wrapper">
+       <div
+            className="dashboard-notification-wrapper"
+            ref={notificationRef}>
             <button
                 type="button"
                 className="dashboard-notification"

@@ -16,6 +16,8 @@ import {
     X,
     Copy,
 } from "lucide-react";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function Users() {
     console.count("Users component rendered")
@@ -28,6 +30,7 @@ function Users() {
     const [editingUser, setEditingUser] = useState(null);
     const [isSaving, setIsSaving] = useState(false);
     const [credentials, setCredentials] = useState(null);
+    const [nameError, setNameError] = useState("");
 
     const [currentUser, setCurrentUser] = useState(null);
     const [openActionId, setOpenActionId] = useState(null);
@@ -41,9 +44,12 @@ function Users() {
     });
 
     const filteredUsers = users.filter((user) =>
-        `${user.name} ${user.email} ${user.role_name} ${user.designation} ${user.status}`
-            .toLowerCase()
-            .includes(search.toLowerCase())
+        [user.name, user.email, user.role, user.designation]
+            .some((value) =>
+                String(value || "")
+                    .toLowerCase()
+                    .includes(search.toLowerCase())
+                )
     );
 
     const fetchCurrentUser = async () => {
@@ -58,6 +64,10 @@ function Users() {
     const handleChange = (e) => {
         const { name, value } = e.target;
 
+        if (name === "name") {
+            setNameError("");
+        }
+
         setFormData((previousData) => ({
             ...previousData,
             [name]: value,
@@ -66,6 +76,7 @@ function Users() {
 
     const openAddForm = () => {
         setEditingUser(null);
+        setNameError("");
 
         setFormData({
             name: '',
@@ -80,6 +91,7 @@ function Users() {
 
     const openEditForm = (user) => {
         setEditingUser(user);
+        setNameError("");
 
         setFormData({
             name: user.name === "N/A" ? "" : user.name,
@@ -102,10 +114,17 @@ const handleSubmit = async (e) => {
 
     if (isSaving) return;
 
+    const name = formData.name.trim();
+    if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(name)) {
+        setNameError("Name can contain only letters, spaces, hyphens, and apostrophes.");
+        return;
+    }
+
+    setNameError("");
     setIsSaving(true);
 
     const payload = {
-        name: formData.name.trim(),
+        name,
         email: formData.email.trim(),
         role: formData.role,
         designation: formData.designation,
@@ -121,7 +140,7 @@ const handleSubmit = async (e) => {
             await fetchUsers();
             closeForm();
 
-            alert("User updated successfully.");
+            toast.success("User updated successfully.");
 
         } else {
             // Create new user
@@ -133,6 +152,8 @@ const handleSubmit = async (e) => {
             closeForm();
 
             // Display generated login credentials
+            toast.success("User created successfully!");
+
             if (response.data.credentials) {
                 setCredentials(response.data.credentials);
             } else {
@@ -149,9 +170,9 @@ const handleSubmit = async (e) => {
 
         const errorData = error.response?.data;
 
-        alert(
+        toast.error(
             errorData
-                ? JSON.stringify(errorData, null, 2)
+                ? Object.values(errorData).flat().join(" ")
                 : "Failed to save user. Please try again."
         );
 
@@ -338,10 +359,8 @@ const handleResetPassword = async (user) => {
             {/* Search */}
 
             <CommonSearch
-                value={search}
-                onChange={(e) => {
-                    setSearch(e.target.value);
-                }}
+                search={search}
+                setSearch={setSearch}
                 placeholder="Search users"
             />
 
@@ -532,8 +551,15 @@ const handleResetPassword = async (user) => {
                                     name="name"
                                     value={formData.name}
                                     onChange={handleChange}
+                                    aria-invalid={Boolean(nameError)}
+                                    aria-describedby={nameError ? "user-name-error" : undefined}
                                     required
                                 />
+                                {nameError && (
+                                    <span id="user-name-error" className="user-form-error" role="alert">
+                                        {nameError}
+                                    </span>
+                                )}
                             </div>
 
                             {/* Email */}
@@ -732,6 +758,13 @@ const handleResetPassword = async (user) => {
                     </div>
                 </div>
             )}
+            <ToastContainer
+                position="top-right"
+                autoClose={3000}
+                closeOnClick
+                pauseOnHover
+                theme="colored"
+            />
         </div>
     );
 }

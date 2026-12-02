@@ -45,6 +45,15 @@ function Settings() {
     // Read the user's role from the saved profile if available.
     const [isAdmin, setIsAdmin] = useState(false);
 
+    
+
+    useEffect(() => {
+        document.documentElement.classList.toggle(
+            "dark-theme",
+            preferences.theme === "dark"
+        );
+    }, [preferences.theme]);
+
     useEffect(() => {
         let mounted = true;
 
@@ -280,11 +289,10 @@ function Settings() {
                                     }
                                 >
                                     <option value="light">Light</option>
-                                    <option value="dark">Dark (preference only)</option>
+                                    <option value="dark">Dark</option>
                                 </select>
                                 <small>
-                                    The theme choice is stored as a preference. Full dark-mode
-                                    styling must be implemented separately.
+                                    Choose light or dark mode for your workspace.
                                 </small>
                             </div>
 

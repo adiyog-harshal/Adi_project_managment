@@ -4,7 +4,7 @@
 
 .projects-page {
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh - 35px);
     padding: 28px 32px;
     box-sizing: border-box;
 }
@@ -535,24 +535,23 @@
 ========================= */
 
 .project-form-grid {
-    width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    box-sizing: border-box;
-}
-
-/* Each field */
-.project-form-grid .form-group {
     width: 100%;
+}
+
+.project-form-grid .form-group {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+}
+
+.project-form-grid input,
+.project-form-grid select,
+.project-form-grid textarea {
+    width: 100%;
     box-sizing: border-box;
 }
 
-/* Full-width fields */
 .project-form-grid .full-width {
     grid-column: 1 / -1;
 }
@@ -1133,7 +1132,8 @@
 
     box-sizing: border-box !important;
 
-    background: rgba(245, 246, 250, 0.96) !important;
+    background: rgba(15, 23, 42, 0.55) !important;
+    backdrop-filter: blur(4px);
 
     z-index: 999999 !important;
 }
@@ -1312,7 +1312,7 @@
 ===================================================== */
 
 .projects-page {
-    min-height: 100vh !important;
+    min-height: calc(100vh - 35px) !important;
     overflow-x: hidden !important;
 }
 
@@ -1586,13 +1586,13 @@
 ===================================================== */
 
 .projects-page {
-    min-height: 100vh !important;
+    min-height: calc(100vh - 35px) !important;
     overflow-x: hidden !important;
 }
 
 
 .projects-page {
-    min-height: 100vh;
+    min-height: calc(100vh - 35px);
     overflow-x: hidden;
 }
 
@@ -2510,76 +2510,6 @@
     background: #12b76a !important;
 }
 
-/* Force the required project form layout */
-.project-form-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 20px 24px !important;
-}
-
-/* Project Name - left, Project Manager - right */
-.project-form-grid > .form-group:nth-child(1) {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-}
-
-.project-form-grid > .form-group:nth-child(2) {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-}
-
-/* Start Date - left, End Date - right */
-.project-form-grid > .form-group:nth-child(3) {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-}
-
-.project-form-grid > .form-group:nth-child(4) {
-    grid-column: 2 !important;
-    grid-row: 2 !important;
-}
-
-/* Description - full width */
-.project-form-grid > .form-group:nth-child(5) {
-    grid-column: 1 / -1 !important;
-    grid-row: 3 !important;
-}
-
-
-/* Force the required project form layout */
-.project-form-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 20px 24px !important;
-}
-
-/* Project Name - left, Project Manager - right */
-.project-form-grid > .form-group:nth-child(1) {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-}
-
-.project-form-grid > .form-group:nth-child(2) {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-}
-
-/* Start Date - left, End Date - right */
-.project-form-grid > .form-group:nth-child(3) {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-}
-
-.project-form-grid > .form-group:nth-child(4) {
-    grid-column: 2 !important;
-    grid-row: 2 !important;
-}
-
-/* Description - full width */
-.project-form-grid > .form-group:nth-child(5) {
-    grid-column: 1 / -1 !important;
-    grid-row: 3 !important;
-}
 /* ===== PROJECT FORM COLOR THEME ===== */
 
 /* Background overlay */
@@ -2821,8 +2751,8 @@
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-template-areas:
-        "name name"
-        "type manager"
+        "name manager"
+        "type sprint"
         "start end"
         "description description";
     gap: 26px;
@@ -2852,6 +2782,10 @@
     grid-area: manager;
 }
 
+.sprint-duration-field {
+    grid-area: sprint;
+}
+
 .start-date-field {
     grid-area: start;
 }
@@ -2876,12 +2810,31 @@
 /* PROJECT TYPE BOX */
 .project-type-client-box {
     position: static !important;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     width: 100%;
     box-sizing: border-box;
     padding: 14px;
     border: 1px solid #dcdfe5;
     border-radius: 10px;
     background: #fff;
+}
+
+.project-type-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+}
+
+.project-radio {
+    gap: 8px;
+}
+
+.project-client-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
 }
 
 /* DESCRIPTION */
@@ -2895,8 +2848,9 @@
         grid-template-columns: 1fr !important;
         grid-template-areas:
             "name"
-            "type"
             "manager"
+            "type"
+            "sprint"
             "start"
             "end"
             "description";
@@ -2961,3 +2915,51 @@
     border-radius: 20px;
     white-space: nowrap;
 }
+
+.project-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 24px !important;
+    row-gap: 20px !important;
+    width: 100%;
+}
+
+.project-form-grid .form-group {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    position: relative;
+}
+
+.project-form-grid .form-group input,
+.project-form-grid .form-group select,
+.project-form-grid .form-group textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.project-form-grid .full-width {
+    grid-column: 1 / -1;
+}
+
+.project-form-grid .start-date-field,
+.project-form-grid .end-date-field,
+.project-form-grid .sprint-duration-field {
+    grid-column: span 1;
+}
+
+@media (max-width: 900px) {
+    .projects-page {
+        min-height: calc(100vh - 25px) !important;
+    }
+}
+
+@media (max-width: 650px) {
+    .projects-page {
+        min-height: calc(100vh - 20px) !important;
+    }
+}
+

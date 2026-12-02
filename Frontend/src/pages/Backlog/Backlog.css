@@ -205,11 +205,24 @@
     transition: all 0.2s ease;
 }
 
+.backlog-actions .backlog-edit-button {
+    color: #6c55e8;
+}
+
+.backlog-actions .backlog-delete-button {
+    color: #dc2626;
+}
+
 .backlog-actions button:hover {
     background: #6c55e8;
     border-color: #6c55e8;
     color: #ffffff;
     transform: translateY(-1px);
+}
+
+.backlog-actions .backlog-delete-button:hover {
+    background: #dc2626;
+    border-color: #dc2626;
 }
 
 /* Empty table state */
@@ -336,6 +349,10 @@
     line-height: 20px;
     font-weight: 600;
     color: #3730a3;
+}
+
+.backlog-required-star {
+    color: #dc2626;
 }
 
 /* Inputs and dropdowns */
