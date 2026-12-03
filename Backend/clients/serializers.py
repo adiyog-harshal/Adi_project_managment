@@ -19,9 +19,11 @@ class ClientSerializer(serializers.ModelSerializer):
     )
 
     has_account = serializers.SerializerMethodField()
+    account_username = serializers.SerializerMethodField()
 
     class Meta:
         model = Client
+
         fields = [
             "id",
             "client_name",
@@ -33,19 +35,25 @@ class ClientSerializer(serializers.ModelSerializer):
             "address",
             "user",
             "has_account",
+            "account_username",
             "created_at",
             "updated_at",
         ]
+
         read_only_fields = [
             "id",
             "user",
             "has_account",
+            "account_username",
             "created_at",
             "updated_at",
         ]
 
     def get_has_account(self, obj):
-        return obj.user_id is not None
+        return bool(obj.user_id)
+
+    def get_account_username(self, obj):
+        return obj.user.username if obj.user_id else None
 
     def validate_client_name(self, value):
         value = value.strip()

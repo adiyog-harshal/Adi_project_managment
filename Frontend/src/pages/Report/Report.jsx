@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
     FileSpreadsheet,
     FileText,
-    BarChart3,
+    ChartNoAxesCombined,
     RefreshCw,
     Download,
     Filter
@@ -18,6 +18,243 @@ const reportTypes = [
 ];
 
 const statusOptions = ["To Do", "In Progress", "Completed", "On Hold"];
+const sumField = (rows, field) =>
+    rows.reduce(
+        (total, row) => total + (Number(row[field]) || 0),
+        0
+    );
+
+const countByField = (rows, field) => {
+    const counts = {};
+
+    rows.forEach((row) => {
+        const key = row[field] || "Unassigned";
+        counts[key] = (counts[key] || 0) + 1;
+    });
+
+    return Object.entries(counts).map(([label, value]) => ({
+        label,
+        value
+    }));
+};
+const getAnalytics = (rows, type) => {
+    const totalTasks = sumField(rows, "total_tasks");
+    const completedTasks = sumField(rows, "completed_tasks");
+
+    if (type === "projects") {
+        return {
+            summary: [
+                { label: "Total Projects", value: rows.length },
+                { label: "Total Tasks", value: totalTasks },
+                { label: "Completed Tasks", value: completedTasks },
+                {
+                    label: "Average Completion",
+                    value: `${rows.length ? (sumField(rows, "completion") / rows.length).toFixed(1) : 0}%`
+                }
+            ],
+            primaryTitle: "Project Completion",
+            primary: rows.map(row => ({
+                label: row.project,
+                value: Number(row.completion) || 0,
+                suffix: "%"
+            })),
+            secondaryTitle: "Project Status",
+            secondary: countByField(rows, "status")
+        };
+    }
+
+    if (type === "tasks") {
+        return {
+            summary: [
+                { label: "Total Tasks", value: rows.length },
+                {
+                    label: "Completed",
+                    value: rows.filter(row => row.status === "Completed").length
+                },
+                {
+                    label: "In Progress",
+                    value: rows.filter(row => row.status === "In Progress").length
+                },
+                {
+                    label: "Overdue",
+                    value: rows.filter(row => Number(row.overdue_days) > 0).length
+                }
+            ],
+            primaryTitle: "Task Status Distribution",
+            primary: countByField(rows, "status"),
+            secondaryTitle: "Task Priority",
+            secondary: countByField(rows, "priority")
+        };
+    }
+
+    if (type === "sprints") {
+        return {
+            summary: [
+                { label: "Total Sprints", value: rows.length },
+                { label: "Total Tasks", value: totalTasks },
+                { label: "Completed Tasks", value: completedTasks },
+                {
+                    label: "Average Completion",
+                    value: `${rows.length ? (sumField(rows, "completion") / rows.length).toFixed(1) : 0}%`
+                }
+            ],
+            primaryTitle: "Sprint Completion",
+            primary: rows.map(row => ({
+                label: row.sprint,
+                value: Number(row.completion) || 0,
+                suffix: "%"
+            })),
+            secondaryTitle: "Sprint Status",
+            secondary: countByField(rows, "status")
+        };
+    }
+
+    return {
+        summary: [
+            { label: "Team Members", value: rows.length },
+            { label: "Assigned Tasks", value: totalTasks },
+            { label: "Completed Tasks", value: completedTasks },
+            { label: "Overdue Tasks", value: sumField(rows, "overdue_tasks") }
+        ],
+        primaryTitle: "Employee Workload",
+        primary: rows.map(row => ({
+            label: row.employee,
+            value: Number(row.total_tasks) || 0
+        })),
+        secondaryTitle: "Task Distribution",
+        secondary: [
+            { label: "Completed", value: completedTasks },
+            { label: "In Progress", value: sumField(rows, "in_progress_tasks") },
+            { label: "Pending", value: sumField(rows, "pending_tasks") }
+        ]
+    };
+};
+const AnalyticsBarChart = ({ title, items }) => {
+    const maxValue = Math.max(...items.map(item => Number(item.value) || 0), 1);
+
+    return (
+        <div className="report-analytics-chart">
+            <h4>{title}</h4>
+
+            {items.length === 0 ? (
+                <div className="report-chart-empty">
+                    No data available for analytics.
+                </div>
+            ) : (
+                <div className="report-chart-list">
+                    {items.map((item, index) => (
+                        <div className="report-chart-row" key={`${item.label}-${index}`}>
+                            <span className="report-chart-label">
+                                {item.label}
+                            </span>
+
+                            <div className="report-chart-track">
+                                <div
+                                    className="report-chart-fill"
+                                    style={{
+                                        width: `${(Number(item.value) / maxValue) * 100}%`
+                                    }}
+                                />
+                            </div>
+
+                            <strong className="report-chart-value">
+                                {item.value}{item.suffix || ""}
+                            </strong>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+const AnalyticsPieChart = ({ title, items, variant = "donut" }) => {
+    const colors = [
+        "#6c5ce7",
+        "#16a085",
+        "#f39c12",
+        "#e0566f",
+        "#3498db",
+        "#8e44ad"
+    ];
+
+    const total = items.reduce(
+        (sum, item) => sum + (Number(item.value) || 0),
+        0
+    );
+
+    let currentAngle = 0;
+
+    const segments = items.map((item, index) => {
+        const percentage = total
+            ? ((Number(item.value) || 0) / total) * 100
+            : 0;
+
+        const start = currentAngle;
+        currentAngle += percentage;
+
+        return {
+            ...item,
+            percentage,
+            color: colors[index % colors.length],
+            start,
+            end: currentAngle
+        };
+    });
+
+    const gradient = segments
+        .map(item => `${item.color} ${item.start}% ${item.end}%`)
+        .join(", ");
+
+    return (
+        <div className="report-analytics-chart">
+            <h4>{title}</h4>
+
+            {!total ? (
+                <div className="report-chart-empty">
+                    No data available for analytics.
+                </div>
+            ) : (
+                <div className="report-pie-layout">
+                    <div
+                        className={`report-pie-visual ${variant}`}
+                        style={{
+                            background: `conic-gradient(${gradient})`
+                        }}
+                    >
+                        {variant === "donut" && (
+                            <div className="report-donut-center">
+                                <strong>{total}</strong>
+                                <span>Total</span>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="report-pie-legend">
+                        {segments.map((item, index) => (
+                            <div
+                                className="report-pie-legend-item"
+                                key={`${item.label}-${index}`}
+                            >
+                                <span
+                                    className="report-pie-dot"
+                                    style={{ background: item.color }}
+                                />
+
+                                <span className="report-pie-name">
+                                    {item.label}
+                                </span>
+
+                                <strong>
+                                    {item.value} ({item.percentage.toFixed(1)}%)
+                                </strong>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
 
 const Report = () => {
     const [reportType, setReportType] = useState("projects");
@@ -201,12 +438,13 @@ const Report = () => {
     const selectedReport = reportTypes.find(
         (item) => item.value === reportType
     );
+    const analytics = getAnalytics(rows, reportType);
 
     return (
         <div className="report-page">
             <div className="report-header">
                 <div className="report-heading">
-                    <BarChart3 size={27} />
+                    <ChartNoAxesCombined size={27} />
                     <div>
                         <h2>Reports</h2>
                         <p>Generate, review and export project management reports.</p>
@@ -229,7 +467,7 @@ const Report = () => {
                             onClick={() => setReportType(item.value)}
                         >
                             <span className="report-type-icon">
-                                <BarChart3 size={20} />
+                                <ChartNoAxesCombined size={20} />
                             </span>
                             <span className="report-type-content">
                                 <strong>{item.label}</strong>
@@ -239,7 +477,37 @@ const Report = () => {
                     ))}
                 </div>
             </section>
+            <section className="report-analytics-section">
+                <div className="report-analytics-summary">
+                    {analytics.summary.map((item, index) => (
+                        <div className="report-analytics-card" key={index}>
+                            <span>{item.label}</span>
+                            <strong>{item.value}</strong>
+                        </div>
+                    ))}
+                </div>
 
+                <div className="report-analytics-grid">
+                    {reportType === "tasks" ? (
+                        <AnalyticsPieChart
+                            title={analytics.primaryTitle}
+                            items={analytics.primary}
+                            variant="donut"
+                        />
+                    ) : (
+                        <AnalyticsBarChart
+                            title={analytics.primaryTitle}
+                            items={analytics.primary}
+                        />
+                    )}
+
+                    <AnalyticsPieChart
+                        title={analytics.secondaryTitle}
+                        items={analytics.secondary}
+                        variant={reportType === "tasks" ? "pie" : "donut"}
+                    />
+                </div>
+            </section>
             <section className="report-filter-section">
                 <div className="report-section-heading">
                     <div className="report-filter-title">
