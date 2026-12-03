@@ -686,3 +686,26 @@
     height: 16px;
     flex-shrink: 0;
 }
+
+.backlog-item-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.backlog-item-id {
+    color: #6c55e8;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.backlog-header-search {
+    flex: 1 1 260px;
+    min-width: 0;
+    max-width: 360px;
+}
+
+.backlog-header-search .common-search-box {
+    width: 100%;
+}

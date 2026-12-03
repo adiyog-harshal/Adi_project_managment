@@ -44,12 +44,12 @@ font-weight: 700;
 .sprint-board-header p {
 margin: 0;
 color: #858ba1;
-font-size: 14px;
+font-size: 10px;
 }
 
 .sprints-eyebrow {
-color: #7863d8;
-font-size: 11px;
+color: #6a4deb;
+font-size: 20px;
 font-weight: 800;
 letter-spacing: 1.4px;
 }
@@ -2855,7 +2855,7 @@ text-align: center;
 .sprint-start-modal {
     width: 100%;
     max-width: 420px;
-    background: #f0d0d0;
+    background: #f6f5f8;
     border-radius: 12px;
     padding: 24px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
@@ -4410,4 +4410,28 @@ text-align: center;
 /* Planned Sprints */
 .sprint-summary-card:nth-child(4) h2 {
     color: #d97706;
+}
+
+.sprints-project-navigation {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.sprints-project-navigation .backlog-back-button {
+    flex-shrink: 0;
+}
+
+.sprints-project-name {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    color: #334155;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }

@@ -17,6 +17,8 @@ import {
 import { PMSPageHeader } from "../../components/Common/Common";
 import api from "../../services/api";
 import "./client.css";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 
 const emptyClient = {
@@ -181,7 +183,6 @@ export default function Clients() {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
-        setIsSaving(true);
         setError("");
 
         const payload = Object.fromEntries(
@@ -191,11 +192,26 @@ export default function Clients() {
             ])
         );
 
+        const missingRequiredField = [
+            ["client_name", "Client Name"],
+            ["email", "Email Address"],
+            ["phone_number", "Contact Number"],
+        ].find(([field]) => !payload[field]);
+
+        if (missingRequiredField) {
+            setError(`${missingRequiredField[1]} is required.`);
+            return;
+        }
+
+        setIsSaving(true);
+
         try {
             if (editingClient) {
                 await api.put(`clients/${editingClient.id}/`, payload);
+                toast.success("Client updated successfully!");
             } else {
                 await api.post("clients/", payload);
+                toast.success("Client created successfully!");
             }
 
             setIsModalOpen(false);
@@ -230,6 +246,7 @@ export default function Clients() {
 
         try {
             await api.delete(`clients/${client.id}/`);
+            toast.success("Client deleted successfully!");
             await fetchClients();
         } catch (requestError) {
             console.error("Failed to delete client:", requestError);
@@ -567,7 +584,10 @@ export default function Clients() {
                             onSubmit={handleSubmit}
                         >
                             <label>
-                                Client Name
+                                <span>
+                                    Client Name
+                                    <span className="required-star" aria-hidden="true">*</span>
+                                </span>
 
                                 <input
                                     type="text"
@@ -584,7 +604,10 @@ export default function Clients() {
                             </label>
 
                             <label>
-                                Email Address
+                                <span>
+                                    Email Address
+                                    <span className="required-star" aria-hidden="true">*</span>
+                                </span>
 
                                 <input
                                     type="email"
@@ -597,11 +620,15 @@ export default function Clients() {
                                         })
                                     }
                                     placeholder="Enter email address"
+                                    required
                                 />
                             </label>
 
                             <label>
-                                Contact Number
+                                <span>
+                                    Contact Number
+                                    <span className="required-star" aria-hidden="true">*</span>
+                                </span>
 
                                 <input
                                     type="tel"
@@ -614,6 +641,7 @@ export default function Clients() {
                                         })
                                     }
                                     placeholder="Enter 10-digit phone number"
+                                    required
                                 />
                             </label>
 
@@ -866,6 +894,16 @@ export default function Clients() {
 
                 </div>
             )}
+
+            <ToastContainer
+                position="top-right"
+                autoClose={3000}
+                hideProgressBar={false}
+                newestOnTop
+                closeOnClick
+                pauseOnHover
+                theme="colored"
+            />
         </section>
     );
 }

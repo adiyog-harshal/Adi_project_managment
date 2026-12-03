@@ -27,7 +27,7 @@ function Roles() {
 
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
-    const [rolesPerPage] = useState(5);
+    const [rolesPerPage] = useState(7);
 
     const [openActionId, setOpenActionId] = useState(null);
 
@@ -335,7 +335,7 @@ const handleSearch = (value) => {
                         </tbody>
                     </table>
                 </div>
-                
+
                 {/* Pagination */}
                 {filteredRoles.length > 0 && (
                     <div className="roles-pagination">

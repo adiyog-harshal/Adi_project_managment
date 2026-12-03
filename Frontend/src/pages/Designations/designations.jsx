@@ -30,7 +30,7 @@ const Designations = () => {
     const [showForm, setShowForm] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 8;
+    const itemsPerPage = 7;
 
     const [designationForm, setDesignationForm] = useState({
         name: "",
@@ -106,7 +106,7 @@ const Designations = () => {
 
         if (!designationRegex.test(designationName)) {
             setFormError(
-                "Only letters, numbers, spaces, &, / and - are allowed. Name must start with a letter."
+                "Combination of letters, numbers & spaces are accepted."
             );
             return;
         }

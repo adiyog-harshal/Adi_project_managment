@@ -19,7 +19,7 @@ class Milestone(models.Model):
     description = models.TextField(blank=True)
 
     start_date = models.DateField(blank=True, null=True)
-    due_date = models.DateField()
+    due_date = models.DateField(blank=True, null=True)
 
     status = models.CharField(
         max_length=20,

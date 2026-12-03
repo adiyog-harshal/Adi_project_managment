@@ -2136,3 +2136,11 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+.main-content .dashboard-page .dashboard-search input,
+.main-content .dashboard-page .dashboard-search input:focus {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}

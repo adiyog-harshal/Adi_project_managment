@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
     Plus,
@@ -44,6 +44,7 @@ const Projects = () => {
     const [clients, setClients] = useState([]);
 
     const [notifications, setNotifications] = useState([]);
+    const notificationRef = useRef(null);
     const [showNotifications, setShowNotifications] = useState(false);
 
     const [search, setSearch] = useState("");
@@ -237,6 +238,23 @@ const Projects = () => {
 
     }, []);
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (
+                notificationRef.current &&
+                !notificationRef.current.contains(event.target)
+            ) {
+                setShowNotifications(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+
 
     // RESET PAGE WHEN SEARCH CHANGES
     useEffect(() => {
@@ -337,8 +355,6 @@ const Projects = () => {
             return;
 
         }
-
-
         // CLIENT VALIDATION
         if (
             projectForm.project_type === "Client" &&
@@ -672,7 +688,10 @@ const Projects = () => {
 
                     {/* NOTIFICATIONS */}
 
-                    <div className="notification-wrapper">
+                    <div
+                        className="notification-wrapper"
+                        ref={notificationRef}
+                    >
 
                         <button
                             type="button"

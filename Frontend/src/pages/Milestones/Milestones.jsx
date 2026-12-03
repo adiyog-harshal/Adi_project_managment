@@ -59,13 +59,9 @@ function Milestones() {
         try {
             setLoading(true);
 
-            const response = await fetch(`${API_BASE_URL}/milestones/`);
+            const response = await api.get("milestones/");
+            const data = response.data;
 
-            if (!response.ok) {
-                throw new Error('Failed to load milestones.');
-            }
-
-            const data = await response.json();
             console.log("MILESTONE API DATA:", data);
 
             const milestoneList = Array.isArray(data)
@@ -173,6 +169,7 @@ function Milestones() {
         setFormError("");
     };
 
+    
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -183,66 +180,49 @@ function Milestones() {
             formData.endDate &&
             formData.endDate < formData.startDate
         ) {
-            alert('End date cannot be before start date.');
+            alert("End date cannot be before start date.");
             return;
         }
 
         const payload = {
             project: Number(id),
-            milestone_name: formData.name,
-            description: formData.description,
-            start_date: formData.startDate,
-            due_date: formData.endDate,
+            milestone_name: formData.name.trim(),
+            description: formData.description || "",
+            start_date: formData.startDate || null,
+            due_date: formData.endDate || null,
             status: statusToBackend[formData.status],
         };
 
         try {
-            let response;
-
             if (editingMilestone) {
-                response = await fetch(
-                    `${API_BASE_URL}/milestones/${editingMilestone.id}/update/`,
-                    {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify(payload),
-                    }
+                await api.put(
+                    `milestones/${editingMilestone.id}/update/`,
+                    payload
                 );
             } else {
-                response = await fetch(
-                    `${API_BASE_URL}/milestones/create/`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify(payload),
-                    }
-                );
-            }
-
-            if (!response.ok) {
-                const responseData = await response.json();
-
-                const errorMessage =
-                    responseData.milestone_name?.[0] ||
-                    responseData.detail ||
-                    'Unable to save module.';
-
-                throw new Error(errorMessage);
+                await api.post("milestones/create/", payload);
             }
 
             await fetchMilestones();
             closeForm();
+
         } catch (err) {
-            console.error("Module save error:", err);
-            setFormError(
-                err.message || "Unable to save Module. Please try again."
+            console.error(
+                "Module save error:",
+                err.response?.data || err
             );
+
+            const responseData = err.response?.data;
+
+            const errorMessage =
+                responseData?.milestone_name?.[0] ||
+                responseData?.detail ||
+                "Unable to save module. Please try again.";
+
+            setFormError(errorMessage);
         }
     };
+
 
     const handleDelete = async (id) => {
         const confirmed = window.confirm(

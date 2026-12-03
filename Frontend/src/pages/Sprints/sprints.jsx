@@ -9,6 +9,7 @@ const { id, sprintId } = useParams();
 const navigate = useNavigate();
 
 const [sprints, setSprints] = useState([]);
+const [projectName, setProjectName] = useState("");
 
 const totalSprints = sprints.length;
 
@@ -46,6 +47,7 @@ const [activeTimer, setActiveTimer] = useState(null);
 const [timerSeconds, setTimerSeconds] = useState(0);
 
 const [error, setError] = useState("");
+const [sprintFormError, setSprintFormError] = useState("");
 const [taskAssignees, setTaskAssignees] = useState({});
 const [showCompleteSprintModal, setShowCompleteSprintModal] = useState(false);
 const [completingSprint, setCompletingSprint] = useState(false);
@@ -74,6 +76,33 @@ useEffect(() => {
 
     fetchUsers();
 }, []);
+
+useEffect(() => {
+    let isCurrentProject = true;
+
+    const fetchProjectName = async () => {
+        try {
+            const response = await api.get(`projects/${id}/`);
+            if (isCurrentProject) {
+                setProjectName(response.data.project_name || "Project name unavailable");
+            }
+        } catch (error) {
+            console.error(
+                "Failed to fetch project name for sprint header:",
+                error.response?.data || error
+            );
+            if (isCurrentProject) {
+                setProjectName("Project name unavailable");
+            }
+        }
+    };
+
+    fetchProjectName();
+
+    return () => {
+        isCurrentProject = false;
+    };
+}, [id]);
 
 const [toast, setToast] = useState({
     message: "",
@@ -434,24 +463,11 @@ const loadData = async () => {
         setLoading(true);
         setError("");
 
-        const [sprintResponse, taskResponse, usersResponse] =
-            await Promise.all([
-                api.get("sprints/"),
-                api.get("tasks/"),
-                api.get("users/")
-            ]);
+        const sprintResponse = await api.get("sprints/");
 
         const sprintData = Array.isArray(sprintResponse.data)
             ? sprintResponse.data
             : sprintResponse.data.results || [];
-
-        const taskData = Array.isArray(taskResponse.data)
-            ? taskResponse.data
-            : taskResponse.data.results || [];
-
-        const usersData = Array.isArray(usersResponse.data)
-            ? usersResponse.data
-            : usersResponse.data.results || [];
 
         // Get ALL sprints belonging to this project,
         // including future/planned sprints.
@@ -464,22 +480,7 @@ const loadData = async () => {
             return String(projectId) === String(id);
         });
 
-        // Get all tasks belonging to this project.
-        const projectTasks = taskData.filter(task => {
-            const projectId =
-                typeof task.project === "object"
-                    ? task.project?.id
-                    : task.project;
-
-            return String(projectId) === String(id);
-        });
-
-        setUsers(usersData);
         setSprints(allProjectSprints);
-        setTasks(projectTasks);
-
-        // Load time summary before returning.
-        await loadTimeSummary();
 
         // Select the sprint clicked on the Overview page.
         const clickedSprint = allProjectSprints.find(
@@ -498,6 +499,59 @@ const loadData = async () => {
             clickedSprint || activeSprint || plannedSprint || null;
 
         setSelectedSprint(defaultSprint);
+
+        const [taskResult, usersResult] = await Promise.allSettled([
+            api.get("tasks/"),
+            api.get("users/")
+        ]);
+        const supportingDataErrors = [];
+
+        if (taskResult.status === "fulfilled") {
+            const taskData = Array.isArray(taskResult.value.data)
+                ? taskResult.value.data
+                : taskResult.value.data.results || [];
+
+            const projectTasks = taskData.filter(task => {
+                const projectId =
+                    typeof task.project === "object"
+                        ? task.project?.id
+                        : task.project;
+
+                return String(projectId) === String(id);
+            });
+
+            setTasks(projectTasks);
+        } else {
+            console.error(
+                "Failed to load project tasks:",
+                taskResult.reason?.response?.data || taskResult.reason
+            );
+            setTasks([]);
+            supportingDataErrors.push("tasks");
+        }
+
+        if (usersResult.status === "fulfilled") {
+            const usersData = Array.isArray(usersResult.value.data)
+                ? usersResult.value.data
+                : usersResult.value.data.results || [];
+
+            setUsers(usersData);
+        } else {
+            console.error(
+                "Failed to load sprint users:",
+                usersResult.reason?.response?.data || usersResult.reason
+            );
+            setUsers([]);
+            supportingDataErrors.push("users");
+        }
+
+        if (supportingDataErrors.length) {
+            setError(
+                `Sprints loaded, but could not load ${supportingDataErrors.join(" and ")}.`
+            );
+        }
+
+        await loadTimeSummary();
 
         return allProjectSprints;
 
@@ -573,9 +627,35 @@ useEffect(() => {
 const handleCreateSprint = async (e) => {
     e.preventDefault();
     setError("");
+    setSprintFormError("");
 
     if (sprintForm.end_date < sprintForm.start_date) {
-        setError("End date cannot be earlier than start date.");
+        setSprintFormError("End date cannot be earlier than start date.");
+        return;
+    }
+
+    const hasOverlappingSprint = sprints.some((sprint) => {
+        if (
+            editingSprintId !== null &&
+            String(sprint.id) === String(editingSprintId)
+        ) {
+            return false;
+        }
+
+        if (!["Planned", "In Progress"].includes(sprint.status)) {
+            return false;
+        }
+
+        return (
+            sprintForm.start_date <= sprint.end_date &&
+            sprintForm.end_date >= sprint.start_date
+        );
+    });
+
+    if (hasOverlappingSprint) {
+        setSprintFormError(
+            "Another sprint already exists during these dates in this project. Choose a different date range."
+        );
         return;
     }
 
@@ -596,23 +676,36 @@ const handleCreateSprint = async (e) => {
                 : "Planned",
         };
 
+        let savedSprint;
+
         if (editingSprintId !== null) {
-            await api.put(
+            const response = await api.put(
                 `sprints/${editingSprintId}/`,
                 payload
             );
+            savedSprint = response.data;
 
             setToast({
                 message: "Sprint updated sucessfully!",
                 type: "success"
             });
         } else {
-            await api.post("sprints/", payload);
+            const response = await api.post("sprints/", payload);
+            savedSprint = response.data;
 
             setToast({
                 message: "Sprint created successfully!",
                 type: "success"
             });
+        }
+
+        if (savedSprint?.id !== undefined) {
+            setSprints((previousSprints) => [
+                ...previousSprints.filter(
+                    (sprint) => String(sprint.id) !== String(savedSprint.id)
+                ),
+                savedSprint,
+            ]);
         }
 
         setShowForm(false);
@@ -627,7 +720,13 @@ const handleCreateSprint = async (e) => {
             status: "Planned",
         });
 
-        await loadData();
+        const refreshedSprints = await loadData();
+        if (savedSprint?.id !== undefined) {
+            const refreshedSprint = refreshedSprints?.find(
+                (sprint) => String(sprint.id) === String(savedSprint.id)
+            );
+            setSelectedSprint(refreshedSprint || savedSprint);
+        }
 
     } catch (err) {
         console.error(
@@ -635,11 +734,19 @@ const handleCreateSprint = async (e) => {
             err.response?.data || err
         );
 
-        setError(
-            JSON.stringify(
-                err.response?.data || "Failed to save sprint."
-            )
-        );
+        const responseData = err.response?.data;
+        const fieldMessage =
+            responseData && typeof responseData === "object"
+                ? Object.values(responseData)
+                    .flat()
+                    .find((value) => typeof value === "string")
+                : null;
+        const message =
+            typeof responseData === "string"
+                ? responseData
+                : responseData?.detail || fieldMessage || "Failed to save sprint.";
+
+        setSprintFormError(message);
     } finally {
         setSaving(false);
     }
@@ -1204,21 +1311,26 @@ const getUnassignedSprintTasks = (sprintId) => {
 
 return (
     <div className="sprints-page">
-        <button
-            type="button"
-            className="backlog-back-button"
-            onClick={() =>
-                navigate(`/projects/${id}`)
-            }
-        >
-            <ArrowLeft size={16} />
+        <div className="sprints-project-navigation">
+            <button
+                type="button"
+                className="backlog-back-button"
+                onClick={() =>
+                    navigate(`/projects/${id}`)
+                }
+            >
+                <ArrowLeft size={16} />
 
-            Back to Project
-        </button>
+                Back to Project
+            </button>
+            
+        </div>
 
         <div className="sprints-header">
             <div>
-                <span className="sprints-eyebrow">PROJECT WORKSPACE</span>
+                <span className="sprints-eyebrow">
+                    {projectName || "Loading project..."}
+                </span>
                 <h1>Sprint Management</h1>
                 <p>Plan your sprints and track task progress.</p>
             </div>
@@ -1351,45 +1463,13 @@ return (
                 </button>
             </div>
 
-            <div className="sprint-form-grid">
-                <div className="sprint-duration-field">
-                    <label htmlFor="sprint-duration">
-                        <span className="duration-icon">
-                            <CalendarDays size={15} />
-                        </span>
-                        Sprint Duration
-                    </label>
-
-                    <select
-                        id="sprint-duration"
-                        value={duration}
-                        onChange={(e) => {
-                            const value = e.target.value;
-                            setDuration(value);
-
-                            const newEndDate = calculateEndDate(
-                                sprintForm.start_date,
-                                value
-                            );
-
-                            setEndDate(newEndDate);
-
-                            setSprintForm((prev) => ({
-                                ...prev,
-                                end_date: newEndDate,
-                            }));
-                        }}
-                    >
-                        {![7, 15, 30]. includes(Number(duration)) && (
-                            <option value={duration}>
-                                {duration} Days
-                            </option>
-                        )}
-                        <option value="7">7 Days</option>
-                        <option value="15">15 Days</option>
-                        <option value="30">30 Days</option>
-                    </select>
+            {sprintFormError && (
+                <div className="sprints-error" role="alert">
+                    {sprintFormError}
                 </div>
+            )}
+
+            <div className="sprint-form-grid">
 
                 <label>
                     Sprint Name *
@@ -1427,6 +1507,7 @@ return (
                                 start_date: value,
                                 end_date: newEndDate,
                             }));
+                            setSprintFormError("");
                         }}
                     />
                 </label>
@@ -1439,10 +1520,13 @@ return (
                         min={sprintForm.start_date || undefined}
                         value={sprintForm.end_date}
                         onChange={(e) =>
-                            setSprintForm({
-                                ...sprintForm,
-                                end_date: e.target.value,
-                            })
+                            {
+                                setSprintForm({
+                                    ...sprintForm,
+                                    end_date: e.target.value,
+                                });
+                                setSprintFormError("");
+                            }
                         }
                     />
                 </label>
@@ -2179,74 +2263,71 @@ return (
                                                                     </button>
 
                                                                     {/* ACTUAL SCHEDULE */}
+                                                                    {selectedTask.status === "Completed" && (
+                                                                        <>
+                                                                            <hr />
 
-{/* ACTUAL SCHEDULE */}
-{selectedTask.status === "Completed" && (
-    <>
-        <hr />
+                                                                            <h5>Actual Schedule</h5>
 
-        <h5>Actual Schedule</h5>
+                                                                            <div className="schedule-field">
+                                                                                <label>Actual Start Date</label>
 
-        <div className="schedule-field">
-            <label>Actual Start Date</label>
+                                                                                <input
+                                                                                    type="date"
+                                                                                    value={scheduleForm.actual_start_date}
+                                                                                    onChange={(e) =>
+                                                                                        setScheduleForm({
+                                                                                            ...scheduleForm,
+                                                                                            actual_start_date: e.target.value
+                                                                                        })
+                                                                                    }
+                                                                                />
+                                                                            </div>
 
-            <input
-                type="date"
-                value={scheduleForm.actual_start_date}
-                onChange={(e) =>
-                    setScheduleForm({
-                        ...scheduleForm,
-                        actual_start_date: e.target.value
-                    })
-                }
-            />
-        </div>
+                                                                            <div className="schedule-field">
+                                                                                <label>Actual End Date</label>
 
-        <div className="schedule-field">
-            <label>Actual End Date</label>
+                                                                                <input
+                                                                                    type="date"
+                                                                                    min={scheduleForm.actual_start_date || undefined}
+                                                                                    value={scheduleForm.actual_end_date}
+                                                                                    onChange={(e) =>
+                                                                                        setScheduleForm({
+                                                                                            ...scheduleForm,
+                                                                                            actual_end_date: e.target.value
+                                                                                        })
+                                                                                    }
+                                                                                />
+                                                                            </div>
 
-            <input
-                type="date"
-                min={scheduleForm.actual_start_date || undefined}
-                value={scheduleForm.actual_end_date}
-                onChange={(e) =>
-                    setScheduleForm({
-                        ...scheduleForm,
-                        actual_end_date: e.target.value
-                    })
-                }
-            />
-        </div>
+                                                                            <div className="schedule-time-group actual-time-group">
+                                                                                <label>Actual Time Taken</label>
 
-        <div className="schedule-time-group actual-time-group">
-            <label>Actual Time Taken</label>
+                                                                                <input
+                                                                                    type="text"
+                                                                                    value={scheduleForm.actual_time}
+                                                                                    onChange={(e) =>
+                                                                                        setScheduleForm({
+                                                                                            ...scheduleForm,
+                                                                                            actual_time: e.target.value
+                                                                                        })
+                                                                                    }
+                                                                                    placeholder="e.g. 1h 45m"
+                                                                                />
 
-            <input
-                type="text"
-                value={scheduleForm.actual_time}
-                onChange={(e) =>
-                    setScheduleForm({
-                        ...scheduleForm,
-                        actual_time: e.target.value
-                    })
-                }
-                placeholder="e.g. 1h 45m"
-            />
+                                                                                <small>Actual effort</small>
+                                                                            </div>
 
-            <small>Actual effort</small>
-        </div>
-
-        <button
-            type="button"
-            className="save-schedule-button"
-            onClick={() => handleSaveSchedule("actual")}
-            disabled={savingSchedule}
-        >
-            {savingSchedule ? "Saving..." : "Save Actual Time"}
-        </button>
-    </>
-)}
-
+                                                                            <button
+                                                                                type="button"
+                                                                                className="save-schedule-button"
+                                                                                onClick={() => handleSaveSchedule("actual")}
+                                                                                disabled={savingSchedule}
+                                                                            >
+                                                                                {savingSchedule ? "Saving..." : "Save Actual Time"}
+                                                                            </button>
+                                                                        </>
+                                                                    )}
 
                                                                     {/* ERROR / VALIDATION MESSAGE */}
                                                                     {scheduleMessage && (
