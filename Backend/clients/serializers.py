@@ -22,6 +22,7 @@ class ClientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Client
+
         fields = [
             "id",
             "client_name",

@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import "./Sidebar.css";
@@ -51,7 +51,7 @@ import {
     }, [setShowUserMenu]);
 
     const displayName = user?.username || "My Account";
-const displayRole = user?.is_superuser
+    const displayRole = user?.is_superuser
     ? "Admin"
     : user?.role_name || "Team Member";
     const masterActive =
@@ -260,13 +260,14 @@ const displayRole = user?.is_superuser
                             </div>
 
                             <div className="sidebar-profile-info">
-    <span className="sidebar-profile-name">
-        {displayName}
-    </span>
-    <span className="sidebar-profile-role">
-        {displayRole}
-    </span>
-</div>
+                                <span className="sidebar-profile-name">
+                                    {displayName}
+                                </span>
+                                <span className="sidebar-profile-role">
+                                    {displayRole}
+                                </span>
+                            </div>
+
                         </button>
 
                     </div>
@@ -276,5 +277,3 @@ const displayRole = user?.is_superuser
 };
 
 export default Sidebar;
-
-

@@ -319,7 +319,6 @@
     color: #dc2626;
 }
 /* Username and role displayed beside avatar */
-
 .sidebar-profile-info {
     display: flex;
     flex-direction: column;

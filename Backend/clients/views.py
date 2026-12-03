@@ -24,6 +24,7 @@ class IsSuperUser(BasePermission):
         )
 
 
+
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all().select_related(
         "user"

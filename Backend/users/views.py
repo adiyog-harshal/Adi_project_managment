@@ -1,4 +1,4 @@
-﻿from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
@@ -12,7 +12,6 @@ from rest_framework.generics import RetrieveUpdateDestroyAPIView
 
 from .serializers import UserSerializer
 from clients.permissions import IsNotClientUser, is_client_user
-
 
 User = get_user_model()
 
