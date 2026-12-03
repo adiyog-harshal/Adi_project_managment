@@ -11,7 +11,9 @@ import {
 
 import api from "../../services/api";
 import "./Backlog.css";
-import { PMSPageHeader } from "../../components/Common/Common.jsx";
+import CommonSearch, {
+    PMSPageHeader,
+} from "../../components/Common/Common.jsx";
 
 
 const Backlog = () => {
@@ -28,6 +30,7 @@ const Backlog = () => {
     const [showForm, setShowForm] = useState(false);
     const [editingTask, setEditingTask] = useState(null);
     const [saving, setSaving] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
 
     const [form, setForm] = useState({
         title: "",
@@ -182,7 +185,7 @@ const Backlog = () => {
 
         const backlogName = form.title.trim();
 
-        const backlogNameRegex = /^[\p{L}\p{N}][\p{L}\p{N}\s@#&/_.\-']*$/u;
+        const backlogNameRegex = /^[\p{L}][\p{L}\p{N}\s&/_.-]*$/u;
 
         if (!backlogName) {
             alert("Please enter a backlog item.");
@@ -191,6 +194,11 @@ const Backlog = () => {
 
         if (!backlogNameRegex.test(backlogName)) {
             alert("Backlog name can contain letters, numbers, spaces and special characters like @, #, &, /, - and _.");
+            return;
+        }
+
+        if (!form.milestone) {
+            alert("Please select a module.");
             return;
         }
 
@@ -252,47 +260,34 @@ const Backlog = () => {
     };
     /* =========================
        DELETE BACKLOG
-    ========================= */
-
-    const handleDelete = async (taskId) => {
-
+    ========================= */  
+    const handleDelete = async (milestoneId) => {
         const confirmed = window.confirm(
-            "Are you sure you want to delete this backlog item?"
+            "Are you sure you want to delete this milestone?"
         );
 
-
-        if (!confirmed) {
-            return;
-        }
-
+        if (!confirmed) return;
 
         try {
-
             await api.delete(
-                `tasks/${taskId}/`
+                `milestones/${milestoneId}/delete/`
             );
 
+            setOpenMenu(null);
+            await fetchMilestones();
 
-            await fetchBacklog();
-
-
-        } catch (error) {
-
+        } catch (err) {
             console.error(
-                "FAILED TO DELETE BACKLOG:",
-                error
+                "Delete milestone error:",
+                err.response?.data || err
             );
 
-            console.error(
-                "BACKEND ERROR:",
-                error.response?.data
+            setError(
+                err.response?.data?.detail ||
+                "Unable to delete milestone."
             );
-
-            alert("Failed to delete backlog item.");
         }
     };
-
-
     /* =========================
        LOADING
     ========================= */
@@ -339,6 +334,40 @@ const Backlog = () => {
             </div>
         );
     }
+
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const filteredTasks = tasks.filter((task) => {
+        const assignedUserId =
+            task.assigned_to && typeof task.assigned_to === "object"
+                ? task.assigned_to.id
+                : task.assigned_to;
+        const assignedUser = users.find(
+            (user) => String(user.id) === String(assignedUserId)
+        );
+        const milestoneId =
+            task.milestone && typeof task.milestone === "object"
+                ? task.milestone.id
+                : task.milestone;
+        const milestone = milestones.find(
+            (item) => String(item.id) === String(milestoneId)
+        );
+
+        return [
+            task.task_name,
+            task.description,
+            task.priority,
+            task.status,
+            assignedUser?.first_name,
+            assignedUser?.last_name,
+            assignedUser?.username,
+            typeof task.milestone === "object"
+                ? task.milestone?.milestone_name || task.milestone?.name
+                : milestone?.milestone_name || milestone?.name,
+        ].some((value) =>
+            String(value || "").toLowerCase().includes(normalizedSearch)
+        );
+    });
+
     /* =========================
        PAGE
     ========================= */
@@ -400,7 +429,15 @@ const Backlog = () => {
 
                     setShowForm(true);
                 }}
-            />
+            >
+                <div className="backlog-header-search">
+                    <CommonSearch
+                        search={searchTerm}
+                        setSearch={setSearchTerm}
+                        placeholder="Search backlog..."
+                    />
+                </div>
+            </PMSPageHeader>
             {/* =========================
                 ADD BACKLOG FORM
             ========================= */}
@@ -482,12 +519,16 @@ const Backlog = () => {
                             </div>
 
                             <div className="backlog-form-group">
-                                <label>Module</label>
+                                <label htmlFor="backlog-module">
+                                    Module <span className="backlog-required-star" aria-hidden="true">*</span>
+                                </label>
 
                                 <select
+                                    id="backlog-module"
                                     name="milestone"
                                     value={form.milestone}
                                     onChange={handleChange}
+                                    required
                                 >
                                     <option value="">Select Module</option>
 
@@ -630,15 +671,15 @@ const Backlog = () => {
                 </div>
                 {/* EMPTY */}
 
-                {tasks.length === 0 ? (
+                {filteredTasks.length === 0 ? (
                     <div className="backlog-empty">
-
-                        No backlog items found for this project.
-
+                        {normalizedSearch
+                            ? "No backlog items match your search."
+                            : "No backlog items found for this project."}
                     </div>
                 ) : (
 
-                    tasks.map((task) => {
+                    filteredTasks.map((task) => {
 
                         const assignedUserId =
                             task.assigned_to && typeof task.assigned_to === "object"
@@ -682,7 +723,11 @@ const Backlog = () => {
                                 key={task.id}
                             >
                                 <div className="backlog-item-name">
-                                    {task.task_name || "-"}
+                                    <span className="backlog-item-id">
+                                        US-{String(tasks.indexOf(task) + 1).padStart(3, "0")}
+                                    </span>
+
+                                    <span>{task.task_name || "-"}</span>
                                 </div>
 
                                 <div className="backlog-description">

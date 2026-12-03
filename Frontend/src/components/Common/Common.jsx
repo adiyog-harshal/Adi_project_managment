@@ -82,6 +82,7 @@ export function PMSPageHeader({
     buttonText,
     buttonIcon,
     onButtonClick,
+    children,
 }) {
     return (
         <div className="pms-page-header">
@@ -89,6 +90,8 @@ export function PMSPageHeader({
                 <h1>{title}</h1>
                 <p>{subtitle}</p>
             </div>
+
+            {children}
 
             {buttonText && (
                 <button

@@ -14,6 +14,8 @@ import {
 
 import api from "../../services/api";
 import "./projectdetails.css";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const ProjectDetails = () => {
 
@@ -182,7 +184,7 @@ const assignedUserIds = new Set(
     const handleAddMember = async () => {
 
         if (selectedUsers.length === 0) {
-            alert("Please select at least one employee.");
+            toast.error("Please select at least one employee.");
             return;
         }
 
@@ -270,32 +272,37 @@ const assignedUserIds = new Set(
                 setShowAddMember(false);
             }
 
-            // Prepare result message
-            let message = `${successfulEmployees.length} employee(s) added successfully.\n`;
-
-            if (failedEmployees.length > 0) {
-
-                message += `\nFailed to add ${failedEmployees.length} employee(s):\n\n`;
-
-                failedEmployees.forEach((employee, index) => {
-
-                    message += `${index + 1}. ${employee.employeeName}\n`;
-                    message += `   Reason: ${employee.reason}\n\n`;
-
-                });
-
+            if (successfulEmployees.length === 1) {
+                toast.success("Team member added successfully!");
+            } else if (successfulEmployees.length > 1) {
+                toast.success(
+                    `${successfulEmployees.length} team members added successfully!`
+                );
             }
 
-            alert(message);
+            if (failedEmployees.length > 0) {
+                const failureDetails = failedEmployees
+                    .map(
+                        (employee) =>
+                            `${employee.employeeName}: ${employee.reason}`
+                    )
+                    .join("; ");
+
+                toast.error(
+                    `Failed to add ${failedEmployees.length} team member(s): ${failureDetails}`,
+                    { autoClose: 6000 }
+                );
+            }
 
         } catch (error) {
 
             console.error("Failed to refresh project members:", error);
 
-            alert(
+            toast.error(
                 error.response?.data
                     ? JSON.stringify(error.response.data)
-                    : "Unable to refresh team members. Please try again."
+                    : "Unable to refresh team members. Please try again.",
+                { autoClose: 6000 }
             );
         }
     };
@@ -440,22 +447,24 @@ const handleMemberRoleChange = async (
         <div className="project-details-page">
 
             <div className="project-workspace">
-                {/* LEFT SIDEBAR */}
-
-                <aside className="project-workspace-sidebar">
-                    <div className="workspace-sidebar-heading">
-                        PROJECT MENU
-                    </div>
-
-                    <div className="section-title">
-                        <FileText size={19} />
-                        <h2>Project Details</h2>
-
-                    </div>
+                <nav
+                    className="project-horizontal-nav"
+                    aria-label="Project sections"
+                >
+                    <button
+                        type="button"
+                        className={`project-nav-btn ${
+                            activeSection === "overview" ? "active" : ""
+                        }`}
+                        onClick={() => setActiveSection("overview")}
+                    >
+                        <FileText size={17} />
+                        Overview
+                    </button>
 
                     <button
                         type="button"
-                        className={`project-section-btn ${
+                        className={`project-nav-btn ${
                             activeSection === "members" ? "active" : ""
                         }`}
                         onClick={() => setActiveSection("members")}
@@ -466,16 +475,7 @@ const handleMemberRoleChange = async (
 
                     <button
                         type="button"
-                        className="project-section-btn"
-                        onClick={() => navigate(`/projects/${id}/milestones`)}
-                    >
-                        <Flag size={17} />
-                        Modules
-                    </button>
-
-                    <button
-                        type="button"
-                        className="project-section-btn"
+                        className="project-nav-btn"
                         onClick={() =>
                             navigate(`/projects/${id}/backlog`)
                         }
@@ -486,25 +486,23 @@ const handleMemberRoleChange = async (
 
                     <button
                         type="button"
-                        className="project-section-btn"
+                        className="project-nav-btn"
+                        onClick={() => navigate(`/projects/${id}/milestones`)}
+                    >
+                        <Flag size={17} />
+                        Modules
+                    </button>
+
+                    <button
+                        type="button"
+                        className="project-nav-btn"
                         onClick={() => navigate(`/projects/${id}/sprints`)}
                     >
                         <Layers size={17} />
                         Sprints
                     </button>
 
-                    <button
-                        type="button"
-                        className={`project-section-btn ${
-                            activeSection === "overview" ? "active" : ""
-                        }`}
-                        onClick={() => setActiveSection("overview")}
-                    >
-                        <FileText size={17} />
-                        Overview
-                    </button>
-
-                </aside>
+                </nav>
 
                 {/* RIGHT SIDE CONTENT */}
                 <main className="project-workspace-content">
@@ -1059,9 +1057,10 @@ const handleMemberRoleChange = async (
                             <button
                                 type="button"
                                 className="member-modal-close"
+                                aria-label="Close form"
                                 onClick={() => {
                                     setSelectedUsers([]);
-                                    setShowAddMember(true);
+                                    setShowAddMember(false);
                                 }}
                             >
                                 x
@@ -1198,9 +1197,17 @@ const handleMemberRoleChange = async (
                 </div>
             )}
 
+            <ToastContainer
+                position="top-right"
+                autoClose={3000}
+                hideProgressBar={false}
+                newestOnTop
+                closeOnClick
+                pauseOnHover
+                theme="colored"
+            />
+
         </div>
-
     );
-
 };
 export default ProjectDetails;
